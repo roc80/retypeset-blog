@@ -1,6 +1,6 @@
 ---
-title: 故乡
-published: 1977-07-18
+title: 一次意外的森林徒步
+published: 2025-08-18
 tags: ["鲁迅"]
 ---
 
