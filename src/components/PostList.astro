@@ -12,12 +12,11 @@ type Post = CollectionEntry<'posts'> & {
   }
 }
 
-const { posts, lang, pinned = false } = Astro.props
+const { posts, pinned = false } = Astro.props
 const isHome = isHomePage(Astro.url.pathname)
 
 export interface Props {
   posts: Post[]
-  lang: string
   pinned?: boolean
 }
 ---
@@ -36,8 +35,8 @@ export interface Props {
           <a
             class="cjk:tracking-0.02em"
             lg={isHome ? 'font-medium text-4.5' : ''}
-            href={getPostPath(slug, lang)}
-            transition:name={`post-${slug}${lang ? `-${lang}` : ''}`}
+            href={getPostPath(slug)}
+            transition:name={`post-${slug}`}
             data-disable-theme-transition
           >
             {post.data.title}
@@ -55,7 +54,7 @@ export interface Props {
         {/* mobile post time */}
         <div
           class="py-0.8 text-3.5 font-time lg:hidden"
-          transition:name={`time-${slug}${lang ? `-${lang}` : ''}`}
+          transition:name={`time-${slug}`}
           data-disable-theme-transition
         >
           <PostDate
