@@ -22,8 +22,12 @@ import { remarkReadingTime } from './src/plugins/remark-reading-time.mjs'
 
 const { url: site } = themeConfig.site
 const { imageHostURL } = themeConfig.preload ?? {}
+// 注意：不要给 image 配置加 remotePatterns（如 [{ protocol: 'https' }]）。
+// 被"授权"的 markdown 远程图片会在构建时被构建机全量下载（inferSize 尺寸探测 + webp 优化），
+// CI 是海外机器，拉取 img.rocli.cn 会直接失败，报错被 Astro 吞成 "Failed to parse image reference"。
+// 不授权时远程图片按原样输出 <img src="https://...">，由浏览器直接访问 CDN。
 const imageConfig = imageHostURL
-  ? { image: { domains: [imageHostURL], remotePatterns: [{ protocol: 'https' }] } }
+  ? { image: { domains: [imageHostURL] } }
   : {}
 
 // Check if running in dev build mode (skip image compression)
