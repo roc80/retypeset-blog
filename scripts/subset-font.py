@@ -7,7 +7,7 @@
   大幅减小文件体积，提升网页加载速度。
 
 字符集来源:
-  public/fonts/Font Subset List/
+  scripts/font-subset-list/
     - CJK Common Characters.txt (简体/繁体/日文/韩文常用字)
     - Latin + Cyrillic + Greek + Arabic Glyphs.txt (拉丁/西里尔/希腊/阿拉伯字母)
 
@@ -32,9 +32,12 @@ FONTS_DIR = PROJECT_ROOT / "public" / "fonts"
 SOURCE_FONT = FONTS_DIR / "LXGWWenKai-Regular.ttf"
 OUTPUT_FILE = FONTS_DIR / "LXGWWenKai-Regular.woff2"
 
+# 字符集清单放在 scripts/ 下，避免被 rsync 部署到线上
+CHARSET_DIR = PROJECT_ROOT / "scripts" / "font-subset-list"
+
 def read_all_cjk_chars():
     """读取所有CJK字符（简体常用+次常用+繁体）"""
-    charset_dir = FONTS_DIR / "Font Subset List"
+    charset_dir = CHARSET_DIR
     cjk_file = charset_dir / "CJK Common Characters.txt"
     all_chars = []
 
@@ -57,7 +60,7 @@ def read_all_cjk_chars():
 
 def read_latin_chars():
     """读取 Latin + 其他字母字符集"""
-    charset_dir = FONTS_DIR / "Font Subset List"
+    charset_dir = CHARSET_DIR
     latin_file = charset_dir / "Latin + Cyrillic + Greek + Arabic Glyphs.txt"
 
     chars = []

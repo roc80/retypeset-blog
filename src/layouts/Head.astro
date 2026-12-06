@@ -54,8 +54,8 @@ const pageImage = postSlug
 <!-- Preload -->
 {katexEnabled && <link rel="stylesheet" href={katexCSS} media="print" onload={`this.media='all'`} />}
 
-<!-- Font Preload - 子集化 WOFF2 字体 (579KB, 原 23.6MB) -->
-<link rel="preload" href="/fonts/LXGWWenKai-Regular.woff2" as="font" type="font/woff2" crossorigin="anonymous" />
+<!-- Font Preload - 走 img.rocli.cn CDN；crossorigin 必须保留，否则预加载与实际加载会重复下载 -->
+<link rel="preload" href="https://img.rocli.cn/fonts/LXGWWenKai-Regular.woff2" as="font" type="font/woff2" crossorigin="anonymous" />
 
 <!-- Site Links -->
 <link rel="canonical" href={Astro.url} />
