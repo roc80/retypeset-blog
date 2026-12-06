@@ -9,6 +9,10 @@ src/assets/lqip-map.json
 # 字体源文件 (25.9MB, 不入库; 切片产物 public/fonts/lxgw/ 正常提交)
 public/fonts/LXGWWenKai-Regular.ttf
 
+# 图片迁移/压缩的本地产物 (上传 R2 后可删)
+img-migrate/
+img-webp/
+
 # dependencies
 node_modules/
 
