@@ -1,12 +1,4 @@
-/* LXGWWenKai - 子集化 WOFF2 字体 (1.1MB, 含 5237 字符) */
-/* 走 img.rocli.cn（阿里云 CDN → R2），国内直连 3MB/s；主站 CF 免费版只有 ~136KB/s，实测 8.4s */
-@font-face {
-  font-family: 'LXGWWenKai';
-  src: url('https://img.rocli.cn/fonts/LXGWWenKai-Regular.woff2') format('woff2');
-  font-weight: 400;
-  font-style: normal;
-  font-display: swap;
-}
-
-/* 如果需要其他字重，可以使用系统字体或浏览器默认回退 */
-/* 例如：font-weight: 300 时会自动使用 lighter 变体 */
+/* LXGW WenKai 字体分片的 @font-face 规则在外部样式表 /fonts/lxgw/result.css 中，
+   由 Head.astro 以 <link> 引入（相对 url 以样式表自身路径解析，无需改写）。
+   重新生成：pnpm split-font（源 TTF 不入库，见 .gitignore）。本文件仅保持
+   Layout.astro 的样式导入链。 */
