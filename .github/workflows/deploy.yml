@@ -31,6 +31,7 @@ jobs:
         run: |
           echo "Listing contents of ./dist/"
           ls -alR ./dist/
+          find dist -name '*.css' -printf '%s %p\n' > dist/css-manifest.txt
 
       - name: Deploy via Rsync
         uses: burnett01/rsync-deployments@6.0.0
