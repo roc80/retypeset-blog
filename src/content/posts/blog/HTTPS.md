@@ -46,11 +46,11 @@ HPACK算法
 
 #### TCP握手TLS握手整合
 
-![7](https://img.rocli.cn/blog/7.png)
+![7](https://img.rocli.cn/blog/7.webp)
 
 #### QUIC层快不是因为基于UDP
 
-![8](https://img.rocli.cn/blog/8.jpg)
+![8](https://img.rocli.cn/blog/8.webp)
 
 基于UDP是为了能够广泛部署
 

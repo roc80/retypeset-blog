@@ -16,7 +16,7 @@ abbrlink: crash-course-of-cs
 
 #### Pipelining流水线parallelize
 
-![1](https://img.rocli.cn/blog/1.png)
+![1](https://img.rocli.cn/blog/1.webp)
 
 ##### 存在的问题
 
@@ -33,7 +33,7 @@ abbrlink: crash-course-of-cs
 
 ## 冯﹒诺依曼结构
 
-![2](https://img.rocli.cn/blog/2.png)
+![2](https://img.rocli.cn/blog/2.webp)
 
 ## turing
 
@@ -41,7 +41,7 @@ abbrlink: crash-course-of-cs
 
 ### 停机问题
 
-![3](https://img.rocli.cn/blog/3.png)
+![3](https://img.rocli.cn/blog/3.webp)
 
 停机问题说明了：**不是所有问题都能用计算解决**
 
@@ -57,7 +57,7 @@ abbrlink: crash-course-of-cs
 
 ## 光刻
 
-![4](https://img.rocli.cn/blog/4.png)
+![4](https://img.rocli.cn/blog/4.webp)
 
 ## 文件系统
 
@@ -139,9 +139,9 @@ Base and Modulus are public, but exponent is secret.
 
 It's difficult to get the value of E arrcoding to B,M and R.
 
-![5](https://img.rocli.cn/blog/5.png)
+![5](https://img.rocli.cn/blog/5.webp)
 
-![6](https://img.rocli.cn/blog/6.png)
+![6](https://img.rocli.cn/blog/6.webp)
 
 ## MachineLearning
 
