@@ -90,11 +90,11 @@ async function main(): Promise<void> {
       if (!response.ok) {
         throw new Error(`HTTP ${response.status}`)
       }
-      const buffer = Buffer.from(await response.arrayBuffer())
-      await fs.writeFile(originalPath, buffer)
+      const bytes = new Uint8Array(await response.arrayBuffer())
+      await fs.writeFile(originalPath, bytes)
 
       const quality = url.toLowerCase().endsWith('.png') ? 88 : 82
-      const info = await sharp(buffer)
+      const info = await sharp(bytes)
         .resize({ width: MAX_WIDTH, withoutEnlargement: true })
         .webp({ quality })
         .toFile(compressedPath)
@@ -103,7 +103,7 @@ async function main(): Promise<void> {
         url,
         original: originalPath,
         compressed: compressedPath,
-        originalSize: buffer.byteLength,
+        originalSize: bytes.byteLength,
         compressedSize: info.size,
       })
     }

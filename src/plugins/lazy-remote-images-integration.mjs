@@ -1,7 +1,8 @@
 import fs from 'node:fs/promises'
 import path from 'node:path'
 
-const IMG_RE = /<img\b[^>]*?\bsrc=(["']?)(https?:\/\/[^"'>\s]+)\1[^>]*?>/g
+const IMG_RE = /<img\s[^>]*>/g
+const REMOTE_SRC_RE = /\bsrc=(["']?)https?:\/\/[^"'>\s]+\1/
 
 /**
  * Astro's markdown pipeline rebuilds remote <img> tags from a bare snapshot
@@ -34,13 +35,16 @@ export function lazyRemoteImagesIntegration() {
 
           let count = 0
           let touched = 0
-          html = html.replace(IMG_RE, (match) => {
+          html = html.replace(IMG_RE, (tag) => {
+            if (!REMOTE_SRC_RE.test(tag)) {
+              return tag
+            }
             count++
-            if (count === 1 || match.includes('loading=')) {
-              return match
+            if (count === 1 || tag.includes('loading=')) {
+              return tag
             }
             touched++
-            return `${match.replace(/>$/, '')} loading=lazy decoding=async>`
+            return `${tag.replace(/>$/, '')} loading=lazy decoding=async>`
           })
 
           files++
