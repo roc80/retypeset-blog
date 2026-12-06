@@ -1,6 +1,7 @@
 ---
 import { ClientRouter } from 'astro:transitions'
 import katexCSS from 'katex/dist/katex.min.css?url'
+import lxgwCss from '@/fonts/lxgw/result.css?url'
 import { base, themeConfig } from '@/config'
 import { ui } from '@/i18n/ui'
 
@@ -55,7 +56,7 @@ const pageImage = postSlug
 {katexEnabled && <link rel="stylesheet" href={katexCSS} media="print" onload={`this.media='all'`} />}
 
 <!-- 字体分片样式表：全部 unicode-range @font-face 在此，浏览器按页面实际字符按需加载分片 -->
-<link rel="stylesheet" href={`${base}/fonts/lxgw/result.css`} />
+<link rel="stylesheet" href={`${lxgwCss}`} />
 
 <!-- Site Links -->
 <link rel="canonical" href={Astro.url} />

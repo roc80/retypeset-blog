@@ -4,10 +4,10 @@
  *
  * Requires the source font at public/fonts/LXGWWenKai-Regular.ttf (25.9MB,
  * git-ignored — download from https://github.com/lxgw/LxgwWenKai/releases).
- * Chunks + result.css go to public/fonts/lxgw/ (committed to the repo,
- * served by nginx). Head.astro links result.css as an external stylesheet;
- * its relative chunk urls resolve against /fonts/lxgw/, so browsers only
- * download the chunks covering characters actually rendered.
+ * Chunks + result.css go to src/fonts/lxgw/ (committed to the repo). Vite
+ * processes result.css (imported in Head.astro with ?url), rewrites its
+ * relative chunk urls and emits everything hashed under /_astro/, so
+ * browsers only download chunks covering characters actually rendered.
  */
 
 import fs from 'node:fs/promises'
@@ -15,7 +15,7 @@ import path from 'node:path'
 import { fontSplit } from 'cn-font-split'
 
 const ttfPath = path.join('public', 'fonts', 'LXGWWenKai-Regular.ttf')
-const outDir = path.join('public', 'fonts', 'lxgw')
+const outDir = path.join('src', 'fonts', 'lxgw')
 
 async function main() {
   await fs.access(ttfPath) // throws with a clear ENOENT if the TTF is missing
