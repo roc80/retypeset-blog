@@ -41,3 +41,14 @@ jobs:
           remote_host: ${{ secrets.SSH_HOST }}
           remote_user: ${{ secrets.SSH_USERNAME }}
           remote_key: ${{ secrets.SSH_PRIVATE_KEY }}
+
+      # HTML 在 CF 边缘缓存后（见 rocli.cn 的 Cache Rule），部署完必须清缓存，否则线上最长 24h 显示旧页面
+      # 需要两个 Secrets：CF_ZONE_ID（rocli.cn 的 Zone ID）和 CF_PURGE_TOKEN（权限 Zone.Cache Purge）
+      - name: Purge Cloudflare cache
+        if: ${{ secrets.CF_ZONE_ID != '' && secrets.CF_PURGE_TOKEN != '' }}
+        continue-on-error: true
+        run: |
+          curl -s -X POST "https://api.cloudflare.com/client/v4/zones/${{ secrets.CF_ZONE_ID }}/purge_cache" \
+            -H "Authorization: Bearer ${{ secrets.CF_PURGE_TOKEN }}" \
+            -H "Content-Type: application/json" \
+            --data '{"purge_everything":true}'
