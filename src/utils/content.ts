@@ -232,30 +232,6 @@ async function _getPostsByTag(tag: string, lang?: string) {
 
 export const getPostsByTag = memoize(_getPostsByTag)
 
-/**
- * Check which languages support a specific tag (for both posts and weeks)
- *
- * @param tag The tag name to check language support for
- * @returns Array of language codes that support the specified tag
- */
-async function _getTagSupportedLangs(tag: string) {
-  const posts = await getCollection('posts', ({ data }) => !data.draft)
-  const weeks = await getCollection('weeks', ({ data }) => !data.draft)
-  const { allLocales } = await import('@/config')
-
-  return allLocales.filter(locale =>
-    posts.some(post =>
-      post.data.tags?.includes(tag)
-      && (post.data.lang === locale || post.data.lang === ''),
-    ) || weeks.some(week =>
-      week.data.tags?.includes(tag)
-      && (week.data.lang === locale || week.data.lang === ''),
-    )
-  )
-}
-
-export const getTagSupportedLangs = memoize(_getTagSupportedLangs)
-
 // Weeks collection helper functions
 
 /**
@@ -389,7 +365,6 @@ interface SeasonInfo {
 function isDateInRange(date: Date, startMonth: number, startDay: number, endMonth: number, endDay: number): boolean {
   const month = date.getMonth() + 1
   const day = date.getDate()
-  const year = date.getFullYear()
 
   if (startMonth === endMonth) {
     return month === startMonth && day >= startDay && day <= endDay
@@ -413,8 +388,6 @@ function isDateInRange(date: Date, startMonth: number, startDay: number, endMont
  * @returns Season information
  */
 function getSeasonForDate(date: Date): SeasonInfo {
-  const year = date.getFullYear()
-
   // Spring: Lichun (Start of Spring) to Lixia (Start of Summer)
   // Approximately Feb 4 to May 5 (varies by year)
   if (isDateInRange(date, 2, 4, 5, 5)) {
