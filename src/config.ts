@@ -188,7 +188,10 @@ export const themeConfig: ThemeConfig = {
   preload: {
     // image hosting url
     // optimize remote images in Markdown files to avoid cumulative layout shift
-    imageHostURL: 'image.radishzz.cc',
+    // 注意：这里不要填第三方域名——astro.config.ts 会把它加进 image.domains，
+    // 构建时会尝试全量下载该域名图片（海外 CI 拉国内 CDN 会直接失败）。
+    // 站内文章图片已迁移至 img.rocli.cn，由浏览器直接访问，故留空。
+    imageHostURL: '',
     // custom google analytics js
     // for users who route analytics javascript to a customized domain
     // see https://gist.github.com/xiaopc/0602f06ca465d76bd9efd3dda9393738
