@@ -23,11 +23,10 @@ import '@/styles/transition.css'
 interface Props {
   postTitle?: string
   postDescription?: string
-  supportedLangs?: string[]
   enableSearch?: boolean
 }
 
-const { postTitle, postDescription, supportedLangs = [], enableSearch = false } = Astro.props
+const { postTitle, postDescription, enableSearch = false } = Astro.props
 const { isPost } = getPageInfo(Astro.url.pathname)
 const fontStyle = themeConfig.global.fontStyle === 'serif' ? 'font-serif' : 'font-sans'
 const MarginBottom = isPost && themeConfig.comment?.enabled
@@ -67,7 +66,7 @@ const MarginBottom = isPost && themeConfig.comment?.enabled
       </main>
       <Footer />
     </div>
-    <Button supportedLangs={supportedLangs} />
+    <Button />
     <SoundEffect />
     <CodeCopyButton />
     <GithubCard />
