@@ -46,12 +46,17 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
-      - name: 生成周记（拉消息 / 按本周过滤 / 下图 / 调 Claude Code→GLM 套餐 / 写文件）
+      - name: 生成周记（拉消息 / 按本周过滤 / 下图 / 压缩 webp / 上传 R2 / 调 Claude Code→GLM 套餐 / 写文件）
         env:
           TZ: Asia/Shanghai # 让脚本里 dayjs 取北京时间
           WORKER_URL: ${{ secrets.WORKER_URL }}
           WORKER_SECRET: ${{ secrets.WORKER_SECRET }}
           TG_BOT_TOKEN: ${{ secrets.TG_BOT_TOKEN }}
+          # 周记图片直传 R2（原图 + webp 双上传，正文仅引用 webp）；缺了凭据，带图周会硬失败
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          R2_BUCKET: ${{ secrets.R2_BUCKET }}
           # 智谱 Coding Plan：Anthropic 协议端点 + 套餐 Key（「个人编程套餐 > 套餐概览」新建的那种）。
           # 由脚本内的 claude CLI 读取这组变量；别再用标准 API 的 GLM_API_KEY（按量计费通道，已 429）
           ANTHROPIC_BASE_URL: https://open.bigmodel.cn/api/anthropic
