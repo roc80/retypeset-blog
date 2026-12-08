@@ -92,7 +92,7 @@ export default defineConfig({
       rehypeSlug,
       rehypeHeadingAnchor,
       rehypeImageProcessor,
-      rehypeExternalLinks,
+      [rehypeExternalLinks, { siteURL: site }],
       rehypeCodeCopyButton,
     ],
     syntaxHighlight: {
