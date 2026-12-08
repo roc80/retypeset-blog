@@ -20,11 +20,11 @@ jobs:
           node-version: '24'
 
       - name: Install pnpm globally
-        run: npm install -g pnpm
+        run: npm install -g pnpm@10.15.0   # 与 package.json packageManager 字段一致，避免 CI 拿最新版改写锁文件
 
       - name: Install dependencies and build
         run: |
-          pnpm install
+          pnpm install --frozen-lockfile
           pnpm build
 
       - name: List built files in dist/
