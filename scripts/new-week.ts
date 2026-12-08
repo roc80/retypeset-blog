@@ -5,7 +5,7 @@
  */
 
 import { existsSync, mkdirSync, readdirSync, writeFileSync } from 'node:fs'
-import { join, dirname, parse } from 'node:path'
+import { dirname, join, parse } from 'node:path'
 import process from 'node:process'
 import dayjs from 'dayjs'
 import { themeConfig } from '../src/config'
@@ -23,9 +23,9 @@ if (customPath) {
 
   // Windows Git Bash converts /2026/xxx.md to D:/path/to/2026/xxx.md
   // Extract relative path from absolute Windows path
-  if (/^[A-Za-z]:/.test(customPath)) {
+  if (/^[A-Z]:/i.test(customPath)) {
     // Absolute Windows path - extract the part after the drive's root
-    const parts = customPath.replace(/^[A-Za-z]:[\\/]?/, '').split(/[\\/]/)
+    const parts = customPath.replace(/^[A-Z]:[\\/]?/i, '').split(/[\\/]/)
     // Find the year folder (4 digits) and everything after it
     const yearIndex = parts.findIndex(p => /^\d{4}$/.test(p))
     if (yearIndex >= 0) {
@@ -63,15 +63,15 @@ else {
 
   // Find the latest week file
   const files = readdirSync(weeksDir).filter(f => f.endsWith('.md'))
-  const weekPattern = new RegExp('^' + currentYear + '-Week(\\\\d+)(?:-.*)?\\\\.md\\$', 'i')
+  const weekPattern = new RegExp(`^${currentYear}-Week(\\d+)(?:-.*)?\\.md$`, 'i')
 
   let nextWeek = 1
 
   if (files.length > 0) {
     const weekNumbers = files
-      .map(f => {
+      .map((f) => {
         const match = f.match(weekPattern)
-        return match ? parseInt(match[1], 10) : 0
+        return match ? Number.parseInt(match[1], 10) : 0
       })
       .filter(n => n > 0)
 
