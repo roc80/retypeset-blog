@@ -32,7 +32,7 @@ async function main() {
 
     console.log('✅ Development build complete!')
   }
-  catch (error) {
+  catch {
     console.error('❌ Build failed')
     process.exit(1)
   }

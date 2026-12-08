@@ -85,6 +85,6 @@
     "pre-commit": "pnpm lint-staged"
   },
   "lint-staged": {
-    "*.{js,mjs,ts,astro}": "eslint --fix"
+    "*.{js,mjs,ts,astro,yml,yaml,md,json}": "eslint --fix --no-warn-ignored"
   }
 }

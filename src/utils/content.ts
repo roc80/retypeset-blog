@@ -177,6 +177,8 @@ export const getPostsByYear = memoize(_getPostsByYear)
  */
 async function _getPostsGroupByTags(lang?: string) {
   const posts = await getPosts(lang)
+  // getWeeks 定义在下方「Weeks collection」分区；仅运行时调用，初始化顺序安全
+  // eslint-disable-next-line ts/no-use-before-define
   const weeks = await getWeeks(lang)
   const tagMap = new Map<string, (Post | Week)[]>()
 
@@ -400,7 +402,7 @@ function getSeasonForDate(date: Date): SeasonInfo {
       startMonth: 2,
       startDay: 4,
       endMonth: 5,
-      endDay: 5
+      endDay: 5,
     }
   }
 
@@ -413,7 +415,7 @@ function getSeasonForDate(date: Date): SeasonInfo {
       startMonth: 5,
       startDay: 5,
       endMonth: 8,
-      endDay: 7
+      endDay: 7,
     }
   }
 
@@ -426,7 +428,7 @@ function getSeasonForDate(date: Date): SeasonInfo {
       startMonth: 8,
       startDay: 7,
       endMonth: 11,
-      endDay: 7
+      endDay: 7,
     }
   }
 
@@ -439,7 +441,7 @@ function getSeasonForDate(date: Date): SeasonInfo {
       startMonth: 11,
       startDay: 7,
       endMonth: 2,
-      endDay: 4
+      endDay: 4,
     }
   }
 
@@ -450,10 +452,9 @@ function getSeasonForDate(date: Date): SeasonInfo {
     startMonth: 11,
     startDay: 7,
     endMonth: 2,
-    endDay: 4
+    endDay: 4,
   }
 }
-
 
 /**
  * Group weeks by year and season

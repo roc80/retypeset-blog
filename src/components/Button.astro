@@ -1,7 +1,7 @@
 ---
+import Search from 'astro-pagefind/components/Search.astro'
 import SearchIcon from '@/assets/icons/search-icon.svg'
 import ThemeToggleIcon from '@/assets/icons/theme-toggle.svg'
-import Search from 'astro-pagefind/components/Search.astro'
 import { themeConfig } from '@/config'
 
 const {
@@ -11,7 +11,7 @@ const {
 ---
 
 <div
-  class="absolute right-7.25vw top-14.6 flex gap-6 min-[823px]:max-lg:right-[calc(50vw-22rem)] lg:(fixed bottom-[min(10.27rem+1.92vw,12rem)] right-[max(5rem,calc(50vw-35rem))] top-auto w-14rem)"
+  class="absolute right-7.25vw top-14.6 flex gap-6 lg:(fixed bottom-[min(10.27rem+1.92vw,12rem)] right-[max(5rem,calc(50vw-35rem))] top-auto w-14rem) min-[823px]:max-lg:right-[calc(50vw-22rem)]"
 >
   <!-- Search Toggle -->
   <button
@@ -56,7 +56,7 @@ const {
     <Search
       instance="modal-search"
       className="modal-search"
-      searchboxOptions={{ placeholder: "搜索文章..." }}
+      searchboxOptions={{ placeholder: '搜索文章...' }}
     />
   </div>
 </div>
@@ -226,7 +226,8 @@ function openSearchModal() {
     // Focus on search input after a short delay
     setTimeout(() => {
       const input = modal.querySelector('input')
-      if (input) input.focus()
+      if (input)
+        input.focus()
     }, 100)
   }
 }
