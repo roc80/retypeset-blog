@@ -1,6 +1,6 @@
 # 周记自动化（Telegram → GLM → 自动发布）
 
-每周日 23:00（北京时间）自动把本周发到 Telegram Bot 的文字/图片汇总成一篇周记，推送到 `master` 并上线。
+每周一凌晨 5:00（北京时间；cron 为 UTC 周日 21:00）自动把刚结束的上一周发到 Telegram Bot 的文字/图片汇总成一篇周记，推送到 `master` 并上线。
 
 ## 架构
 
@@ -57,7 +57,7 @@
 4. 打开 `https://rocli.cn/weeks/<abbrlink>/` 确认上线；`/weeks/` 列表应出现新条目。
 5. （配好 /genweek 后）Telegram 发 `/genweek` → 秒回 🚀 → Actions 出现 workflow_dispatch run → 日志有 `🎯 目标周: …` → 生成上线。
 
-之后每周日 23:00 自动运行（GitHub cron 可能有几分钟延迟，属正常；仓库 60 天无活动会被暂停定时，活跃仓库不受影响）。
+之后每周一凌晨 5:00（北京时间）自动运行（GitHub cron 以 UTC 排期，实际启动可能比计划晚几分钟到几小时，属正常；仓库 60 天无活动会被暂停定时，活跃仓库不受影响）。
 
 ## 已知限制
 
