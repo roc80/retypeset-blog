@@ -58,7 +58,7 @@ function getYearTotalWeeks(seasonMap: Map<Season, Week[]>): number {
       </div>
       <ul>
         {pinnedWeeks.map((week) => {
-          const slug = week.data.abbrlink || week.id.replace(/^.*\//, '')
+          const slug = week.data.abbrlink || week.id
 
           return (
             <li class="mb-5.5">
@@ -180,7 +180,7 @@ function getYearTotalWeeks(seasonMap: Map<Season, Week[]>): number {
                 <div class="weeks-list max-h-0 overflow-hidden transition-all duration-300" data-expanded="false">
                   <div class="mt-2 space-y-2">
                     {seasonWeeks.map((week) => {
-                      const slug = week.data.abbrlink || week.id.replace(/^.*\//, '')
+                      const slug = week.data.abbrlink || week.id
 
                       return (
                         <a
