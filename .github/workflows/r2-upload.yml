@@ -1,0 +1,114 @@
+name: Upload Images to R2
+
+# 手动触发的"repo 内图片批量上 R2"通用逃生口（周记图片不再走本地存储后，历史
+# 本地图迁移、手动补图都靠它，全程在境外 runner 执行，本地无需配置 R2 凭据）。
+#
+# 注意 workflow_dispatch 要求本文件已存在于默认分支 master；要在 feature 分支上
+# 触发前，先把包含本文件的改动合入 master。
+on:
+  workflow_dispatch:
+    inputs:
+      source:
+        description: 要上传的图片文件或目录（相对仓库根，如 public/images/weeks/2026）
+        required: true
+        default: public/images/weeks/2026
+        type: string
+      year:
+        description: R2 年份目录 weeks/<year>/；留空从 source 路径中的 /<4位数>/ 段推断
+        required: false
+        default: ''
+        type: string
+      rewrite:
+        description: 全部上传成功后，把周记 md 里的本地图引用改写为 R2 webp URL
+        required: false
+        default: false
+        type: boolean
+      remove_source:
+        description: '上传成功后从仓库删除 source 目录（git rm + 提交推送）'
+        required: false
+        default: false
+        type: boolean
+
+permissions:
+  contents: write # rewrite/remove_source 后把变更推回分支
+  actions: write # 用 GITHUB_TOKEN 显式触发 deploy.yml（其 push 不触发 push 事件）
+
+concurrency:
+  group: r2-upload
+  cancel-in-progress: false # 取消可能落在「已 push、还没 dispatch 部署」窗口里，排队执行即可
+
+jobs:
+  upload:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30 # 网络挂死时兜底，别烧到默认 6 小时
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+
+      - name: Install pnpm globally
+        run: npm install -g pnpm@10.15.0 # 与 package.json packageManager 字段一致，避免 CI 拿最新版改写锁文件
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      # inputs 经环境变量转交脚本，避免直接内插进 shell 造成参数注入
+      - name: 上传图片到 R2（原图 + 压缩 webp 双上传）
+        env:
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          R2_BUCKET: ${{ secrets.R2_BUCKET }}
+          SOURCE: ${{ inputs.source }}
+          YEAR: ${{ inputs.year }}
+          REWRITE: ${{ inputs.rewrite }}
+        run: |
+          args=("$SOURCE")
+          if [ -n "$YEAR" ]; then args+=(--year "$YEAR"); fi
+          if [ "$REWRITE" = "true" ]; then args+=(--rewrite); fi
+          pnpm run upload-week-images -- "${args[@]}"
+
+      - name: 提交改写与删除（md 引用改 R2 + 移除已上传的本地图片）
+        id: commit
+        if: inputs.rewrite || inputs.remove_source
+        env:
+          SOURCE: ${{ inputs.source }}
+          REMOVE_SOURCE: ${{ inputs.remove_source }}
+        run: |
+          git config user.name  "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add src/content
+          if [ "$REMOVE_SOURCE" = "true" ]; then
+            git rm -r -q "$SOURCE"
+          fi
+          if git diff --staged --quiet; then
+            echo "committed=false" >> "$GITHUB_OUTPUT"
+            echo "无变化，跳过提交。"
+          else
+            git commit -m "chore(images): 周记图片迁往 R2，md 引用改 webp 并移除本地图"
+            # 先拉取远端最新并 rebase，避免 checkout 后分支被推进导致 push 被拒(non-fast-forward)
+            git pull --rebase origin "$GITHUB_REF_NAME"
+            git push
+            echo "committed=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      # 用默认 GITHUB_TOKEN 推送的 commit 不会触发 on: push 工作流（GitHub 防循环），
+      # 所以这里显式 dispatch deploy.yml 来完成构建 + rsync 部署（与 auto-week.yml 同法）。
+      # ref 取本次 run 所在分支：提交推回了哪个分支，就构建部署哪个分支。
+      - name: 触发 deploy.yml 部署
+        if: steps.commit.outputs.committed == 'true'
+        uses: actions/github-script@v7
+        with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          script: |
+            await github.rest.actions.createWorkflowDispatch({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              workflow_id: 'deploy.yml',
+              ref: process.env.GITHUB_REF_NAME,
+            })
+            core.info(`已触发 deploy.yml（Deploy Blog to Server，ref=${process.env.GITHUB_REF_NAME}），构建与部署由其接管`)
