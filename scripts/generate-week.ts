@@ -73,6 +73,7 @@ interface TgMessage {
 async function fetchInbox(): Promise<TgMessage[]> {
   const res = await fetch(`${WORKER_URL}/inbox`, {
     headers: { Authorization: `Bearer ${WORKER_SECRET}` },
+    signal: AbortSignal.timeout(30_000),
   })
   if (!res.ok)
     throw new Error(`读取 inbox 失败: ${res.status} ${await res.text()}`)
@@ -93,6 +94,7 @@ function isIsoWeekOf(unixTs: number, refDayjs: dayjs.Dayjs): boolean {
 async function downloadTgPhoto(fileId: string): Promise<Uint8Array> {
   const metaRes = await fetch(
     `https://api.telegram.org/bot${TG_BOT_TOKEN}/getFile?file_id=${fileId}`,
+    { signal: AbortSignal.timeout(30_000) },
   )
   const meta = (await metaRes.json()) as { ok?: boolean, result?: { file_path?: string } }
   if (!meta.ok || !meta.result?.file_path)
@@ -100,6 +102,8 @@ async function downloadTgPhoto(fileId: string): Promise<Uint8Array> {
 
   const fileRes = await fetch(
     `https://api.telegram.org/file/bot${TG_BOT_TOKEN}/${meta.result.file_path}`,
+    // 图片可能较大，放宽到 120s；无超时会让 Actions 挂到 6 小时默认上限
+    { signal: AbortSignal.timeout(120_000) },
   )
   if (!fileRes.ok)
     throw new Error(`下载图片失败: ${fileRes.status}`)
