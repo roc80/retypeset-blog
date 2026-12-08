@@ -55,12 +55,15 @@ async function _checkPostSlugDuplication(posts: CollectionEntry<'posts'>[]): Pro
   posts.forEach((post) => {
     const lang = post.data.lang
     const slug = post.data.abbrlink || post.id
+    // 路由把 lang: '' 与默认语言视为同一受众（见 [...posts_slug].astro 的过滤条件），
+    // 查重也必须按同一分组，否则 '' 与 defaultLocale 的同 slug 文章不会被发现
+    const effectiveLang = lang || defaultLocale
 
-    if (!slugMap.has(lang)) {
-      slugMap.set(lang, new Set())
+    if (!slugMap.has(effectiveLang)) {
+      slugMap.set(effectiveLang, new Set())
     }
 
-    const slugSet = slugMap.get(lang)!
+    const slugSet = slugMap.get(effectiveLang)!
     if (!slugSet.has(slug)) {
       slugSet.add(slug)
       return
