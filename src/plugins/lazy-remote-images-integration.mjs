@@ -44,7 +44,8 @@ export function lazyRemoteImagesIntegration() {
               return tag
             }
             touched++
-            return `${tag.replace(/>$/, '')} loading=lazy decoding=async>`
+            // 去掉结尾的 ">" 或自闭合 "/>"（含斜杠前空白）再追加属性，避免产出畸形 HTML
+            return `${tag.replace(/\s*\/?>$/, '')} loading=lazy decoding=async>`
           })
 
           files++
