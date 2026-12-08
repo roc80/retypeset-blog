@@ -8,7 +8,10 @@ import { existsSync, mkdirSync, readdirSync, writeFileSync } from 'node:fs'
 import { dirname, join, parse } from 'node:path'
 import process from 'node:process'
 import dayjs from 'dayjs'
+import isoWeek from 'dayjs/plugin/isoWeek'
 import { themeConfig } from '../src/config'
+
+dayjs.extend(isoWeek)
 
 // Get custom filename from argument
 const customPath = process.argv[2]
@@ -53,7 +56,8 @@ if (customPath) {
 }
 else {
   // Original auto-calculated logic
-  const currentYear = String(dayjs().year())
+  // 用 ISO 周年而不是日历年：12 月底跨年周与 generate-week.ts 的 weeks/<ISO年>/ 目录口径一致
+  const currentYear = String(dayjs().isoWeekYear())
   const weeksDir = join('src/content/posts/weeks', currentYear)
 
   // Create year directory if not exists
