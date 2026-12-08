@@ -9,7 +9,7 @@ import { ui } from '@/i18n/ui'
 import { getPostDescription, getWeekDescription } from '@/utils/description'
 
 const markdownParser = new MarkdownIt()
-const { title, description, i18nTitle, url, author } = themeConfig.site
+const { title, description, i18nTitle, url, author, favicon } = themeConfig.site
 const { follow } = themeConfig.seo ?? {}
 
 /**
@@ -39,6 +39,12 @@ export async function generateFeed({ lang }: { lang?: string } = {}) {
       rss: new URL(lang ? `${base}/${lang}/rss.xml` : `${base}/rss.xml`, url).toString(),
       atom: new URL(lang ? `${base}/${lang}/atom.xml` : `${base}/atom.xml`, url).toString(),
     },
+
+    // 订阅器显示的频道 logo：不写时阅读器只能自行猜测站点图标，容易猜出错误占位图。
+    // image → RSS2 <image> / Atom <logo>（用 ico，部分阅读器不支持 SVG）；
+    // favicon → Atom <icon>（跟随站点配置的 SVG）
+    image: new URL(`${base}/favicon.ico`, url).toString(),
+    favicon: new URL(`${base}${favicon}`, url).toString(),
 
     author: {
       name: author,
