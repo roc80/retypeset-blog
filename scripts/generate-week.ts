@@ -25,7 +25,7 @@
  */
 
 import { spawnSync } from 'node:child_process'
-import { existsSync, mkdirSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { delimiter, join } from 'node:path'
 import process from 'node:process'
 import dayjs from 'dayjs'
@@ -73,6 +73,7 @@ interface TgMessage {
 async function fetchInbox(): Promise<TgMessage[]> {
   const res = await fetch(`${WORKER_URL}/inbox`, {
     headers: { Authorization: `Bearer ${WORKER_SECRET}` },
+    signal: AbortSignal.timeout(30_000),
   })
   if (!res.ok)
     throw new Error(`读取 inbox 失败: ${res.status} ${await res.text()}`)
@@ -93,6 +94,7 @@ function isIsoWeekOf(unixTs: number, refDayjs: dayjs.Dayjs): boolean {
 async function downloadTgPhoto(fileId: string): Promise<Uint8Array> {
   const metaRes = await fetch(
     `https://api.telegram.org/bot${TG_BOT_TOKEN}/getFile?file_id=${fileId}`,
+    { signal: AbortSignal.timeout(30_000) },
   )
   const meta = (await metaRes.json()) as { ok?: boolean, result?: { file_path?: string } }
   if (!meta.ok || !meta.result?.file_path)
@@ -100,6 +102,8 @@ async function downloadTgPhoto(fileId: string): Promise<Uint8Array> {
 
   const fileRes = await fetch(
     `https://api.telegram.org/file/bot${TG_BOT_TOKEN}/${meta.result.file_path}`,
+    // 图片可能较大，放宽到 120s；无超时会让 Actions 挂到 6 小时默认上限
+    { signal: AbortSignal.timeout(120_000) },
   )
   if (!fileRes.ok)
     throw new Error(`下载图片失败: ${fileRes.status}`)
@@ -413,7 +417,14 @@ async function main(): Promise<void> {
   body = cleanMarkdown(body)
 
   // 7. 写文件：frontmatter 与正文之间空一行，正文由 cleanMarkdown 保证以单个换行结尾
-  const content = `---\ntitle: ${title}\npubDate: ${dayjs().format('YYYY-MM-DD HH:mm:ss')}\ndescription: ''\nupdated: ''\ntags:\n  - 周记\ndraft: false\npin: 0\ntoc: ${themeConfig.global.toc}\nlang: ''\nabbrlink: '${abbrlink}'\n---\n\n${body}`
+  // 同周重跑（如 /genweek -1 改错字）时保留原 pubDate，避免文章日期漂移影响 feed/归档排序
+  let pubDate = dayjs().format('YYYY-MM-DD HH:mm:ss')
+  if (existsSync(fullPath)) {
+    const previous = readFileSync(fullPath, 'utf8').match(/^pubDate: (.+)$/m)
+    if (previous)
+      pubDate = previous[1].trim()
+  }
+  const content = `---\ntitle: ${title}\npubDate: ${pubDate}\ndescription: ''\nupdated: ''\ntags:\n  - 周记\ndraft: false\npin: 0\ntoc: ${themeConfig.global.toc}\nlang: ''\nabbrlink: '${abbrlink}'\n---\n\n${body}`
   writeFileSync(fullPath, content)
 
   // 8. MarkdownLint 自动修复 + 校验（通过 .markdownlint.json 规则；MD013 行长度已关，适配中文长段）

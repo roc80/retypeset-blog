@@ -13,18 +13,20 @@ on:
         type: string
 
 permissions:
-  contents: write   # 允许 GITHUB_TOKEN 把生成的源文件推回 master
-  actions: write    # 允许 GITHUB_TOKEN 触发 deploy.yml（workflow_dispatch）
+  contents: write # 允许 GITHUB_TOKEN 把生成的源文件推回 master
+  actions: write # 允许 GITHUB_TOKEN 触发 deploy.yml（workflow_dispatch）
 
-# 同一时间只跑一个，后来的取消先到的（重复 /genweek 不浪费 GLM 套餐额度与 CI 分钟；
-# 被取消的 run 尚未走到 commit/push，无半成品状态）
+# 同一时间只跑一个。不用 cancel-in-progress：取消可能落在「已 push、还没 dispatch 部署」
+# 的窗口里，周记上了 master 但站点不更新。重复触发由 Worker 端 10 分钟防抖锁挡住，
+# 真排队进来也只是顺序执行，不会互相污染。
 concurrency:
   group: auto-week
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   generate:
     runs-on: ubuntu-latest
+    timeout-minutes: 30 # 网络挂死时兜底，别烧到默认 6 小时
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
@@ -35,18 +37,18 @@ jobs:
           node-version: '24'
 
       - name: Install pnpm globally
-        run: npm install -g pnpm
+        run: npm install -g pnpm@10.15.0 # 与 package.json packageManager 字段一致，避免 CI 拿最新版改写锁文件
 
       - name: Install Claude Code CLI
         # GLM Coding Plan 只认官方指定工具；用 claude CLI 走 /api/anthropic 端点消耗套餐额度
         run: npm install -g @anthropic-ai/claude-code
 
       - name: Install dependencies
-        run: pnpm install
+        run: pnpm install --frozen-lockfile
 
       - name: 生成周记（拉消息 / 按本周过滤 / 下图 / 调 Claude Code→GLM 套餐 / 写文件）
         env:
-          TZ: Asia/Shanghai            # 让脚本里 dayjs 取北京时间
+          TZ: Asia/Shanghai # 让脚本里 dayjs 取北京时间
           WORKER_URL: ${{ secrets.WORKER_URL }}
           WORKER_SECRET: ${{ secrets.WORKER_SECRET }}
           TG_BOT_TOKEN: ${{ secrets.TG_BOT_TOKEN }}
@@ -54,8 +56,8 @@ jobs:
           # 由脚本内的 claude CLI 读取这组变量；别再用标准 API 的 GLM_API_KEY（按量计费通道，已 429）
           ANTHROPIC_BASE_URL: https://open.bigmodel.cn/api/anthropic
           ANTHROPIC_AUTH_TOKEN: ${{ secrets.GLM_CODING_KEY }}
-          GLM_MODEL: ${{ secrets.GLM_MODEL }}   # 可选，留空则默认 glm-5.1
-          WEEK_SPEC: ${{ inputs.week }}   # /genweek 传入的周参数；schedule 触发时为空 → 默认逻辑
+          GLM_MODEL: ${{ secrets.GLM_MODEL }} # 可选，留空则默认 glm-5.1
+          WEEK_SPEC: ${{ inputs.week }} # /genweek 传入的周参数；schedule 触发时为空 → 默认逻辑
         run: pnpm tsx scripts/generate-week.ts
 
       - name: 推送生成的源文件到 master

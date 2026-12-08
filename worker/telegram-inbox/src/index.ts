@@ -16,6 +16,9 @@
 // 消息 key 形如 `${date}-${message_id}`（数字-数字）；genweek:lock 等元数据 key 不匹配，不进 /inbox
 const MSG_KEY = /^\d+-\d+$/
 
+// KV list 单页默认最多 1000 个 key；分批并发读写，控制单请求 subrequest 数（免费版上限 50 个）
+const SUBREQUEST_BATCH = 25
+
 export interface Env {
   INBOX: KVNamespace
   SECRET_TOKEN: string // webhook 路径校验
@@ -63,21 +66,25 @@ export default {
         return new Response('forbidden', { status: 403 })
 
       if (req.method === 'GET') {
-        const list = await env.INBOX.list()
-        // 只取消息 key：genweek:lock 等元数据没有 date 字段，混进来会污染排序与周记素材
-        const keys = list.keys.filter(k => MSG_KEY.test(k.name)).map(k => k.name)
-        const values = await Promise.all(keys.map(k => env.INBOX.get(k)))
-        const messages = values
-          .filter((v): v is string => Boolean(v))
-          .map(v => JSON.parse(v))
-          .sort((a, b) => a.date - b.date)
+        const keys = await listAllMessageKeys(env)
+        // 分批并发读取，控制单请求 subrequest 数（免费版上限 50 个）
+        const messages = []
+        for (let i = 0; i < keys.length; i += SUBREQUEST_BATCH) {
+          const values = await Promise.all(keys.slice(i, i + SUBREQUEST_BATCH).map(k => env.INBOX.get(k)))
+          for (const v of values) {
+            if (v)
+              messages.push(JSON.parse(v))
+          }
+        }
+        messages.sort((a, b) => a.date - b.date)
         return Response.json({ messages })
       }
 
       if (req.method === 'DELETE') {
-        const list = await env.INBOX.list()
-        const keys = list.keys.filter(k => MSG_KEY.test(k.name)).map(k => k.name)
-        await Promise.all(keys.map(k => env.INBOX.delete(k)))
+        const keys = await listAllMessageKeys(env)
+        for (let i = 0; i < keys.length; i += SUBREQUEST_BATCH) {
+          await Promise.all(keys.slice(i, i + SUBREQUEST_BATCH).map(k => env.INBOX.delete(k)))
+        }
         return Response.json({ ok: true, cleared: keys.length })
       }
 
@@ -86,6 +93,22 @@ export default {
 
     return new Response('not found', { status: 404 })
   },
+}
+
+/**
+ * 遍历 INBOX 全部分页，只返回消息 key：
+ * KV list 单页默认最多 1000 个 key，必须跟随 cursor 翻页才能读全；
+ * genweek:lock 等元数据没有 date 字段，混进来会污染排序与周记素材
+ */
+async function listAllMessageKeys(env) {
+  const keys = []
+  let cursor
+  do {
+    const list = await env.INBOX.list(cursor ? { cursor } : undefined)
+    keys.push(...list.keys.filter(k => MSG_KEY.test(k.name)).map(k => k.name))
+    cursor = list.list_complete ? undefined : list.cursor
+  } while (cursor)
+  return keys
 }
 
 /**
@@ -99,7 +122,7 @@ function parseBotCommand(msg) {
   if (!msg.text || !e0 || e0.type !== 'bot_command' || e0.offset !== 0)
     return null
   const firstToken = msg.text.split(/\s+/)[0]
-  if (!/^\/[A-Za-z0-9_]+(@[A-Za-z0-9_]+)?$/.test(firstToken))
+  if (!/^\/\w+(?:@\w+)?$/.test(firstToken))
     return null
   return {
     name: firstToken.split('@')[0].slice(1).toLowerCase(), // 'genweek'
@@ -138,8 +161,8 @@ async function handleCommand(msg, cmd, env) {
       {
         method: 'POST',
         headers: {
-          Authorization: `Bearer ${env.GH_PAT}`,
-          Accept: 'application/vnd.github+json',
+          'Authorization': `Bearer ${env.GH_PAT}`,
+          'Accept': 'application/vnd.github+json',
           'Content-Type': 'application/json',
         },
         body: JSON.stringify(week ? { ref: 'master', inputs: { week } } : { ref: 'master' }),

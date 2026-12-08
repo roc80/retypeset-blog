@@ -1,5 +1,6 @@
 ---
-import { themeConfig } from '@/config'
+import { defaultLocale, themeConfig } from '@/config'
+import { ui } from '@/i18n/ui'
 import { isPostPage } from '@/utils/page'
 
 interface Props {
@@ -10,6 +11,7 @@ interface Props {
 
 const { date, updatedDate, minutes } = Astro.props
 const { dateFormat: format } = themeConfig.global
+const t = ui[defaultLocale as keyof typeof ui] ?? {}
 const isPost = isPostPage(Astro.url.pathname)
 const timeSpacingClass = isPost ? 'ml-1.75' : 'ml-1.5'
 
@@ -67,13 +69,13 @@ function formatDate(date: Date, format: 'YYYY-MM-DD' | 'MM-DD-YYYY' | 'DD-MM-YYY
     datetime={updatedDate.toISOString().split('T')[0]}
     class={timeSpacingClass}
   >
-    updated {formatDate(updatedDate, format)}
+    {t.updated} {formatDate(updatedDate, format)}
   </time>
 )}
 
 <!-- reading time -->
 {minutes && minutes > 0 && (
   <span class={timeSpacingClass}>
-    {minutes} min
+    {minutes} {t.readingTime}
   </span>
 )}

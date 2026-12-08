@@ -17,9 +17,8 @@ export function rehypeHeadingAnchor() {
           properties: {
             href: `#${node.properties.id}`,
             className: ['heading-anchor-link'],
-            ariaLabel: headingText
-              ? `Link to ${headingText.replace(/["']/g, char => char === '"' ? '&quot;' : '&#39;')}`
-              : undefined,
+            // hast 序列化时会自行转义属性值，这里手动转义会双重转义出 &quot; 字面量
+            ariaLabel: headingText ? `Link to ${headingText}` : undefined,
           },
           children: [{
             type: 'element',

@@ -1,9 +1,9 @@
 ---
 import type { CollectionEntry } from 'astro:content'
+import PinIcon from '@/assets/icons/pin-icon.svg'
 import PostDate from '@/components/PostDate.astro'
 import { getWeekPath } from '@/i18n/path'
 import { getWeekDescription } from '@/utils/description'
-import PinIcon from '@/assets/icons/pin-icon.svg'
 
 type Week = CollectionEntry<'weeks'> & {
   remarkPluginFrontmatter: {
@@ -52,20 +52,20 @@ function getYearTotalWeeks(seasonMap: Map<Season, Week[]>): number {
     <section class="mb-7.5">
       <div class="uno-decorative-line" />
       <div class="mb-4">
-        <h2 class="text-2xl font-bold text-primary mb-2">
+        <h2 class="mb-2 text-2xl text-primary font-bold">
           置顶周记
         </h2>
       </div>
       <ul>
         {pinnedWeeks.map((week) => {
-          const slug = week.data.abbrlink || week.id.replace(/^.*\//, '')
+          const slug = week.data.abbrlink || week.id
 
           return (
             <li class="mb-5.5">
               {/* Week title */}
               <h3 class="inline transition-colors hover:c-primary">
                 <a
-                  class="cjk:tracking-0.02em font-medium text-4"
+                  class="text-4 font-medium cjk:tracking-0.02em"
                   href={getWeekPath(slug)}
                   transition:name={`week-${slug}`}
                   data-disable-theme-transition
@@ -120,20 +120,20 @@ function getYearTotalWeeks(seasonMap: Map<Season, Week[]>): number {
   {Array.from(weeksByYearAndSeason.entries()).map(([year, seasonMap]) => (
     <div class="year-card" data-year={year}>
       <!-- Year Card -->
-      <div class="year-card-header cursor-pointer group">
-        <div class="uno-decorative-line mb-4" />
-        <div class="flex items-center justify-between mb-4">
+      <div class="year-card-header group cursor-pointer">
+        <div class="mb-4 uno-decorative-line" />
+        <div class="mb-4 flex items-center justify-between">
           <div class="flex items-center gap-4">
-            <h2 class="text-2xl font-bold text-primary group-hover:c-primary transition-colors">
+            <h2 class="text-2xl text-primary font-bold transition-colors group-hover:c-primary">
               {year} 年
             </h2>
-            <div class="text-secondary text-sm">
+            <div class="text-sm text-secondary">
               共 {getYearTotalWeeks(seasonMap)} 篇周记
             </div>
           </div>
-          <div class="text-secondary group-hover:c-primary transition-colors">
+          <div class="text-secondary transition-colors group-hover:c-primary">
             <svg
-              class="w-6 h-6 year-chevron"
+              class="year-chevron h-6 w-6"
               fill="none"
               stroke="currentColor"
               viewBox="0 0 24 24"
@@ -146,22 +146,22 @@ function getYearTotalWeeks(seasonMap: Map<Season, Week[]>): number {
 
       <!-- Season Cards (Collapsible) -->
       <div class="seasons-container max-h-0 overflow-hidden transition-all duration-300" data-expanded="false">
-        <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
+        <div class="grid grid-cols-2 mb-6 gap-4 md:grid-cols-4">
           {getAllSeasons().map((season) => {
             const seasonWeeks = seasonMap.get(season) || []
             const seasonName = getSeasonName(season)
 
             return (
               <div class="season-card" data-season={season} data-weeks-count={seasonWeeks.length}>
-                <div class="season-card-header cursor-pointer group">
-                  <div class="border border-secondary/25 rounded-lg p-4 hover:border-secondary/50 transition-all duration-200 hover:shadow-md">
-                    <div class="flex items-center justify-between mb-2">
-                      <h3 class="font-semibold text-lg group-hover:c-primary transition-colors">
+                <div class="season-card-header group cursor-pointer">
+                  <div class="border border-secondary/25 rounded-lg p-4 transition-all duration-200 hover:border-secondary/50 hover:shadow-md">
+                    <div class="mb-2 flex items-center justify-between">
+                      <h3 class="text-lg font-semibold transition-colors group-hover:c-primary">
                         {seasonName}
                       </h3>
-                      <div class="text-secondary text-sm group-hover:c-primary transition-colors">
+                      <div class="text-sm text-secondary transition-colors group-hover:c-primary">
                         <svg
-                          class="w-5 h-5 season-chevron"
+                          class="season-chevron h-5 w-5"
                           fill="none"
                           stroke="currentColor"
                           viewBox="0 0 24 24"
@@ -170,7 +170,7 @@ function getYearTotalWeeks(seasonMap: Map<Season, Week[]>): number {
                         </svg>
                       </div>
                     </div>
-                    <div class="text-secondary text-sm mb-1">
+                    <div class="mb-1 text-sm text-secondary">
                       {seasonWeeks.length} 篇
                     </div>
                   </div>
@@ -180,17 +180,17 @@ function getYearTotalWeeks(seasonMap: Map<Season, Week[]>): number {
                 <div class="weeks-list max-h-0 overflow-hidden transition-all duration-300" data-expanded="false">
                   <div class="mt-2 space-y-2">
                     {seasonWeeks.map((week) => {
-                      const slug = week.data.abbrlink || week.id.replace(/^.*\//, '')
+                      const slug = week.data.abbrlink || week.id
 
                       return (
                         <a
                           href={getWeekPath(slug)}
                           transition:name={`week-${slug}`}
                           data-disable-theme-transition
-                          class="week-item block p-3 bg-secondary/5 rounded-lg hover:bg-secondary/10 transition-all duration-200 hover:shadow-sm hover:scale-[1.02] transform group"
+                          class="week-item group block transform rounded-lg bg-secondary/5 p-3 transition-all duration-200 hover:scale-[1.02] hover:bg-secondary/10 hover:shadow-sm"
                         >
                           {/* Week title */}
-                          <h4 class="cjk:tracking-0.02em font-medium text-3.5 transition-colors group-hover:c-primary">
+                          <h4 class="text-3.5 font-medium transition-colors group-hover:c-primary cjk:tracking-0.02em">
                             {week.data.title}
                           </h4>
 
@@ -205,7 +205,7 @@ function getYearTotalWeeks(seasonMap: Map<Season, Week[]>): number {
                           {/* week description */}
                           {week.data.description && (
                             <div class="heti mt-1">
-                              <p class="text-secondary text-sm line-clamp-2">{getWeekDescription(week, 'list')}</p>
+                              <p class="line-clamp-2 text-sm text-secondary">{getWeekDescription(week, 'list')}</p>
                             </div>
                           )}
                         </a>
@@ -214,7 +214,8 @@ function getYearTotalWeeks(seasonMap: Map<Season, Week[]>): number {
                   </div>
                 </div>
               </div>
-            )}
+            )
+},
           )}
         </div>
       </div>
@@ -265,9 +266,9 @@ const STORAGE_KEY = 'week-cards-expanded-state'
 // Save expanded state to localStorage
 function saveExpandedState(expandedYear, expandedSeasons = []) {
   const state = {
-    expandedYear: expandedYear,
-    expandedSeasons: expandedSeasons,
-    timestamp: Date.now()
+    expandedYear,
+    expandedSeasons,
+    timestamp: Date.now(),
   }
   localStorage.setItem(STORAGE_KEY, JSON.stringify(state))
 }
@@ -276,7 +277,8 @@ function saveExpandedState(expandedYear, expandedSeasons = []) {
 function loadExpandedState() {
   try {
     const saved = localStorage.getItem(STORAGE_KEY)
-    if (!saved) return null
+    if (!saved)
+      return null
 
     const state = JSON.parse(saved)
     // Only restore state if it's less than 24 hours old
@@ -284,7 +286,8 @@ function loadExpandedState() {
     if (state.timestamp > oneDayAgo) {
       return state
     }
-  } catch (error) {
+  }
+  catch (error) {
     console.warn('Failed to load week cards expanded state:', error)
   }
   return null
@@ -292,7 +295,8 @@ function loadExpandedState() {
 
 // Apply expanded state to DOM
 function applyExpandedState(state) {
-  if (!state) return
+  if (!state)
+    return
 
   // Apply expanded year
   if (state.expandedYear) {
@@ -308,7 +312,7 @@ function applyExpandedState(state) {
 
   // Apply expanded seasons
   if (state.expandedSeasons && Array.isArray(state.expandedSeasons)) {
-    state.expandedSeasons.forEach(seasonKey => {
+    state.expandedSeasons.forEach((seasonKey) => {
       const [year, season] = seasonKey.split('-')
       const seasonCard = document.querySelector(`.year-card[data-year="${year}"] .season-card[data-season="${season}"]`)
       if (seasonCard) {
@@ -338,7 +342,7 @@ function initializeWeekCards() {
   if (weekCardsInitialized) {
     // Remove existing event listeners safely
     const cleanHeaders = (headers) => {
-      headers.forEach(header => {
+      headers.forEach((header) => {
         // Remove event listeners by cloning the node
         const newHeader = header.cloneNode(true)
         header.parentNode?.replaceChild(newHeader, header)
@@ -354,14 +358,16 @@ function initializeWeekCards() {
   const freshSeasonHeaders = document.querySelectorAll('.season-card-header')
 
   // Handle year card expansion
-  freshYearHeaders.forEach(header => {
+  freshYearHeaders.forEach((header) => {
     header.addEventListener('click', (e) => {
       e.preventDefault()
       const yearCard = header.closest('.year-card')
-      if (!yearCard) return
+      if (!yearCard)
+        return
 
       const seasonsContainer = yearCard.querySelector('.seasons-container')
-      if (!seasonsContainer) return
+      if (!seasonsContainer)
+        return
 
       const isExpanded = seasonsContainer.dataset.expanded === 'true'
 
@@ -371,7 +377,7 @@ function initializeWeekCards() {
       yearCard.dataset.expanded = newExpandedState
 
       // Close all other years
-      document.querySelectorAll('.year-card').forEach(otherCard => {
+      document.querySelectorAll('.year-card').forEach((otherCard) => {
         if (otherCard !== yearCard) {
           const otherSeasonsContainer = otherCard.querySelector('.seasons-container')
           if (otherSeasonsContainer) {
@@ -379,10 +385,10 @@ function initializeWeekCards() {
           }
           otherCard.dataset.expanded = 'false'
           // Close all seasons in other years
-          otherCard.querySelectorAll('.weeks-list').forEach(weeksList => {
+          otherCard.querySelectorAll('.weeks-list').forEach((weeksList) => {
             weeksList.dataset.expanded = 'false'
           })
-          otherCard.querySelectorAll('.season-card').forEach(seasonCard => {
+          otherCard.querySelectorAll('.season-card').forEach((seasonCard) => {
             seasonCard.dataset.expanded = 'false'
           })
         }
@@ -393,7 +399,8 @@ function initializeWeekCards() {
       if (newExpandedState === 'true') {
         // Save expanded year
         saveExpandedState(year)
-      } else {
+      }
+      else {
         // Clear saved state when collapsing
         saveExpandedState(null)
       }
@@ -401,16 +408,18 @@ function initializeWeekCards() {
   })
 
   // Handle season card expansion
-  freshSeasonHeaders.forEach(header => {
+  freshSeasonHeaders.forEach((header) => {
     header.addEventListener('click', (e) => {
       e.preventDefault()
       e.stopPropagation()
 
       const seasonCard = header.closest('.season-card')
-      if (!seasonCard) return
+      if (!seasonCard)
+        return
 
       const weeksList = seasonCard.querySelector('.weeks-list')
-      if (!weeksList) return
+      if (!weeksList)
+        return
 
       const isExpanded = weeksList.dataset.expanded === 'true'
 
@@ -422,7 +431,7 @@ function initializeWeekCards() {
       // Close all other seasons in the same year
       const parentYearCard = seasonCard.closest('.year-card')
       if (parentYearCard) {
-        parentYearCard.querySelectorAll('.season-card').forEach(otherSeason => {
+        parentYearCard.querySelectorAll('.season-card').forEach((otherSeason) => {
           if (otherSeason !== seasonCard) {
             const otherWeeksList = otherSeason.querySelector('.weeks-list')
             if (otherWeeksList) {
@@ -439,7 +448,7 @@ function initializeWeekCards() {
       if (newExpandedState === 'true' && year && season) {
         // Get current expanded seasons
         const currentExpandedSeasons = []
-        document.querySelectorAll('.season-card[data-expanded="true"]').forEach(card => {
+        document.querySelectorAll('.season-card[data-expanded="true"]').forEach((card) => {
           const cardYear = card.closest('.year-card')?.dataset.year
           const cardSeason = card.dataset.season
           if (cardYear && cardSeason) {

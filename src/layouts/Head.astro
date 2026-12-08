@@ -1,19 +1,16 @@
 ---
 import { ClientRouter } from 'astro:transitions'
 import katexCSS from 'katex/dist/katex.min.css?url'
-import lxgwCss from '@/fonts/lxgw/lxgw.css?url'
 import { base, themeConfig } from '@/config'
-import { ui } from '@/i18n/ui'
+import lxgwCss from '@/fonts/lxgw/lxgw.css?url'
 
 interface Props {
   postTitle?: string
   postDescription?: string
-  postSlug?: string
 }
 
-// Props and Language
-const { postTitle, postDescription, postSlug } = Astro.props
-const currentUI = ui.zh ?? {}
+// Props
+const { postTitle, postDescription } = Astro.props
 
 // Site Configuration
 const { title, subtitle, description, author, favicon } = themeConfig.site
@@ -32,11 +29,11 @@ const siteDescription = description
 // Page Metadata
 const pageTitle = postTitle ? `${postTitle} | ${siteTitle}` : `${siteTitle} - ${siteSubtitle}`
 const pageDescription = postDescription || siteDescription
-const pageImage = postSlug
-  ? `${Astro.url.origin}${base}/og/${postSlug}.png`
-  : apiflashKey
-    ? `https://api.apiflash.com/v1/urltoimage?access_key=${apiflashKey}&url=${Astro.url.origin}${base}/&format=png&width=1500&height=788&ttl=86400&wait_until=network_idle&no_tracking=true`
-    : `https://api.apiflash.com/v1/urltoimage?access_key=02a837b6188f4ba0a7fd9fbeff03a83e&url=https://retypeset.radishzz.cc/&format=png&width=1500&height=788&ttl=172800&wait_until=network_idle&no_tracking=true`
+// 项目未接入 astro-og-canvas，本地 /og/*.png 不存在；主题作者的 apiflash key 回退也已移除。
+// 配置 seo.apiflashKey 后按当前页面 URL 出图，否则不输出 og:image，避免社交分享抓到 404 或他人站点截图。
+const pageImage = apiflashKey
+  ? `https://api.apiflash.com/v1/urltoimage?access_key=${apiflashKey}&url=${Astro.url}&format=png&width=1500&height=788&ttl=86400&wait_until=network_idle&no_tracking=true`
+  : undefined
 ---
 
 <head>
@@ -69,8 +66,8 @@ const pageImage = postSlug
 <meta property="og:url" content={Astro.url} />
 <meta property="og:title" content={pageTitle} />
 <meta property="og:description" content={pageDescription} />
-<meta property="og:image" content={pageImage} />
-<meta name="twitter:card" content="summary_large_image" />
+{pageImage && <meta property="og:image" content={pageImage} />}
+{pageImage && <meta name="twitter:card" content="summary_large_image" />}
 {twitterID && <meta name="twitter:site" content={twitterID} />}
 
 <!-- Site Verification -->

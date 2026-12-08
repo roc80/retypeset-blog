@@ -1,9 +1,9 @@
 {
-  "name": "astro-theme-retypeset",
+  "name": "retypeset-blog",
   "type": "module",
   "version": "1.0.0",
   "packageManager": "pnpm@10.15.0",
-  "repository": "https://github.com/radishzzz/astro-theme-retypeset",
+  "repository": "https://github.com/roc80/retypeset-blog",
   "scripts": {
     "dev": "astro check && astro dev",
     "build": "astro check && astro build && pnpm apply-lqip",
@@ -85,6 +85,6 @@
     "pre-commit": "pnpm lint-staged"
   },
   "lint-staged": {
-    "*.{js,mjs,ts,astro}": "eslint --fix"
+    "*.{js,mjs,ts,astro,yml,yaml,md,json}": "eslint --fix --no-warn-ignored"
   }
 }

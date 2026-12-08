@@ -8,5 +8,7 @@ export const ui = {
     tags: '标签',
     about: '关于',
     toc: '目录',
+    updated: '更新于',
+    readingTime: '分钟',
   },
 }

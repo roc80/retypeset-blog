@@ -1,8 +1,8 @@
 ---
 import { getCollection } from 'astro:content'
-import { defaultLocale } from '@/config'
-import RefreshIcon from '@/assets/icons/refresh-icon.svg'
 import MarkdownIt from 'markdown-it'
+import RefreshIcon from '@/assets/icons/refresh-icon.svg'
+import { defaultLocale } from '@/config'
 
 interface Props {
   lang?: string
@@ -23,8 +23,9 @@ const allQuotes = await getCollection('quotes', ({ data }) => {
 })
 
 // Get random quote (server-side)
-const getRandomQuote = () => {
-  if (allQuotes.length === 0) return null
+function getRandomQuote() {
+  if (allQuotes.length === 0)
+return null
   const randomIndex = Math.floor(Math.random() * allQuotes.length)
   return allQuotes[randomIndex]
 }
@@ -35,7 +36,7 @@ const quote = getRandomQuote()
 const renderedContent = quote ? md.render(quote.body || '') : ''
 
 // Format date
-const formatDate = (date: Date) => {
+function formatDate(date: Date) {
   return new Intl.DateTimeFormat(lang === 'zh' ? 'zh-CN' : 'en-US', {
     year: 'numeric',
     month: 'long',
@@ -58,29 +59,29 @@ const serializedQuotes = allQuotes.map(q => ({
   quote && (
     <section class="quote-card mb-7.5 lg:mb-10">
       <div class="quote-header mb-4 flex items-center justify-between">
-        <h2 class="text-3 font-semibold c-primary cjk:tracking-0.02em lg:text-4">
+        <h2 class="text-3 c-primary font-semibold lg:text-4 cjk:tracking-0.02em">
           今日短句
         </h2>
         <button
           id="quote-refresh"
-          class="quote-refresh-btn group inline-flex aspect-square w-8 items-center justify-center rounded border border-secondary/15 transition-all hover:border-primary/15 hover:bg-primary/5"
+          class="quote-refresh-btn group aspect-square w-8 inline-flex items-center justify-center border border-secondary/15 rounded transition-all hover:border-primary/15 hover:bg-primary/5"
           aria-label="换一条"
         >
           <RefreshIcon
-            class="w-4 c-secondary transition-all group-hover:c-primary group-active:scale-90"
+            class="w-4 c-secondary transition-all group-active:scale-90 group-hover:c-primary"
             aria-hidden="true"
           />
         </button>
       </div>
 
-      <div class="quote-content-wrapper rounded-lg border border-secondary/15 bg-background p-5 shadow-sm lg:p-6">
+      <div class="quote-content-wrapper border border-secondary/15 rounded-lg bg-background p-5 shadow-sm lg:p-6">
         <div
           id="quote-text-container"
-          class="quote-text-container heti max-h-125 overflow-y-auto pr-4 scrollbar-thin scrollbar-thumb-primary/20"
+          class="quote-text-container heti scrollbar-thin scrollbar-thumb-primary/20 max-h-125 overflow-y-auto pr-4"
         >
           <div
             id="quote-text"
-            class="quote-text leading-relaxed c-secondary"
+            class="quote-text c-secondary leading-relaxed"
             set:html={renderedContent}
           />
         </div>
@@ -124,76 +125,87 @@ const serializedQuotes = allQuotes.map(q => ({
         重新获取 DOM、绑定事件，按钮在任意导航路径下均可点击。
       -->
       <script define:vars={{ serializedQuotes, currentQuote: quote }} data-astro-rerun>
-        const refreshBtn = document.getElementById('quote-refresh')
-        const quoteText = document.getElementById('quote-text')
-        const quoteMeta = document.querySelector('.quote-meta')
+const refreshBtn = document.getElementById('quote-refresh')
+const quoteText = document.getElementById('quote-text')
+const quoteMeta = document.querySelector('.quote-meta')
 
-        let currentId = currentQuote?.id ?? null
+let currentId = currentQuote?.id ?? null
 
-        const escapeHtml = s => String(s).replace(/[&<>"']/g, c => ({
-          '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
-        }[c]))
+function escapeHtml(s) {
+  return String(s).replace(/[&<>"']/g, c => ({
+    '&': '&amp;',
+    '<': '&lt;',
+    '>': '&gt;',
+    '"': '&quot;',
+    '\'': '&#39;',
+  }[c]))
+}
 
-        // 按当前短句重建 日期/来源/标签，保证任意短句的 meta 都能正确显示
-        const buildMetaHtml = (q) => {
-          const parts = []
-          if (q.pubDate) {
-            const d = new Date(q.pubDate)
-            parts.push(`<span class="quote-date">${d.toLocaleDateString('zh-CN', { year: 'numeric', month: 'long', day: 'numeric' })}</span>`)
-          }
-          if (q.source) {
-            parts.push('<span class="quote-separator">·</span>')
-            parts.push(`<span class="quote-source">${escapeHtml(q.source)}</span>`)
-          }
-          if (q.tags && q.tags.length > 0) {
-            parts.push('<span class="quote-separator">·</span>')
-            parts.push(`<div class="quote-tags flex flex-wrap gap-2">${q.tags.map(tag => `<span class="quote-tag rounded bg-secondary/5 px-2 py-0.5 text-2.6 c-secondary/80">#${escapeHtml(tag)}</span>`).join('')}</div>`)
-          }
-          return parts.join('')
-        }
+// 按当前短句重建 日期/来源/标签，保证任意短句的 meta 都能正确显示
+function buildMetaHtml(q) {
+  const parts = []
+  if (q.pubDate) {
+    const d = new Date(q.pubDate)
+    parts.push(`<span class="quote-date">${d.toLocaleDateString('zh-CN', { year: 'numeric', month: 'long', day: 'numeric' })}</span>`)
+  }
+  if (q.source) {
+    parts.push('<span class="quote-separator">·</span>')
+    parts.push(`<span class="quote-source">${escapeHtml(q.source)}</span>`)
+  }
+  if (q.tags && q.tags.length > 0) {
+    parts.push('<span class="quote-separator">·</span>')
+    parts.push(`<div class="quote-tags flex flex-wrap gap-2">${q.tags.map(tag => `<span class="quote-tag rounded bg-secondary/5 px-2 py-0.5 text-2.6 c-secondary/80">#${escapeHtml(tag)}</span>`).join('')}</div>`)
+  }
+  return parts.join('')
+}
 
-        const renderQuote = (q, animate = false) => {
-          if (!q || !quoteText) return
-          const apply = () => {
-            currentId = q.id
-            quoteText.innerHTML = q.html
-            if (quoteMeta) quoteMeta.innerHTML = buildMetaHtml(q)
-            quoteText.classList.remove('op-50')
-          }
-          if (animate) {
-            quoteText.classList.add('op-50')
-            setTimeout(apply, 200)
-          }
-          else {
-            apply()
-          }
-        }
+function renderQuote(q, animate = false) {
+  if (!q || !quoteText)
+    return
+  const apply = () => {
+    currentId = q.id
+    quoteText.innerHTML = q.html
+    if (quoteMeta)
+      quoteMeta.innerHTML = buildMetaHtml(q)
+    quoteText.classList.remove('op-50')
+  }
+  if (animate) {
+    quoteText.classList.add('op-50')
+    setTimeout(apply, 200)
+  }
+  else {
+    apply()
+  }
+}
 
-        // 从全部短句里随机抽一条，可指定排除某条（避免与当前重复）
-        const pickRandom = (excludeId = null) => {
-          if (serializedQuotes.length === 0) return null
-          if (serializedQuotes.length === 1) return serializedQuotes[0]
-          let q
-          do {
-            q = serializedQuotes[Math.floor(Math.random() * serializedQuotes.length)]
-          } while (q.id === excludeId)
-          return q
-        }
+// 从全部短句里随机抽一条，可指定排除某条（避免与当前重复）
+function pickRandom(excludeId = null) {
+  if (serializedQuotes.length === 0)
+    return null
+  if (serializedQuotes.length === 1)
+    return serializedQuotes[0]
+  let q
+  do {
+    q = serializedQuotes[Math.floor(Math.random() * serializedQuotes.length)]
+  } while (q.id === excludeId)
+  return q
+}
 
-        // ① 页面加载即随机展示一条 —— 修复"刷新网页不换短句 / 总从某条开始"
-        renderQuote(pickRandom())
+// ① 页面加载即随机展示一条 —— 修复"刷新网页不换短句 / 总从某条开始"
+renderQuote(pickRandom())
 
-        // ② 点击刷新按钮再随机换一条（避免与当前重复）
-        if (refreshBtn) {
-          refreshBtn.addEventListener('click', () => {
-            const q = pickRandom(currentId)
-            if (!q) return
-            refreshBtn.classList.add('animate-spin')
-            setTimeout(() => refreshBtn.classList.remove('animate-spin'), 500)
-            renderQuote(q, true)
-          })
-        }
-      </script>
+// ② 点击刷新按钮再随机换一条（避免与当前重复）
+if (refreshBtn) {
+  refreshBtn.addEventListener('click', () => {
+    const q = pickRandom(currentId)
+    if (!q)
+      return
+    refreshBtn.classList.add('animate-spin')
+    setTimeout(() => refreshBtn.classList.remove('animate-spin'), 500)
+    renderQuote(q, true)
+  })
+}
+</script>
     </section>
   )
 }

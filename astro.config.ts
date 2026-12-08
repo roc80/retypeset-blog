@@ -1,3 +1,4 @@
+import process from 'node:process'
 import mdx from '@astrojs/mdx'
 import partytown from '@astrojs/partytown'
 import sitemap from '@astrojs/sitemap'
@@ -12,10 +13,10 @@ import remarkMath from 'remark-math'
 import UnoCSS from 'unocss/astro'
 import { base, defaultLocale, themeConfig } from './src/config'
 import { langMap } from './src/i18n/config'
+import { lazyRemoteImagesIntegration } from './src/plugins/lazy-remote-images-integration.mjs'
 import { rehypeCodeCopyButton } from './src/plugins/rehype-code-copy-button.mjs'
 import { rehypeExternalLinks } from './src/plugins/rehype-external-links.mjs'
 import { rehypeHeadingAnchor } from './src/plugins/rehype-heading-anchor.mjs'
-import { lazyRemoteImagesIntegration } from './src/plugins/lazy-remote-images-integration.mjs'
 import { rehypeImageProcessor } from './src/plugins/rehype-image-processor.mjs'
 import { remarkContainerDirectives } from './src/plugins/remark-container-directives.mjs'
 import { remarkLeafDirectives } from './src/plugins/remark-leaf-directives.mjs'
@@ -92,7 +93,7 @@ export default defineConfig({
       rehypeSlug,
       rehypeHeadingAnchor,
       rehypeImageProcessor,
-      rehypeExternalLinks,
+      [rehypeExternalLinks, { siteURL: site }],
       rehypeCodeCopyButton,
     ],
     syntaxHighlight: {
@@ -123,11 +124,5 @@ export default defineConfig({
   },
   devToolbar: {
     enabled: false,
-  },
-  // For local development
-  server: {
-    headers: {
-      'Access-Control-Allow-Origin': 'https://giscus.app',
-    },
   },
 })

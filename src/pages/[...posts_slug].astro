@@ -33,7 +33,6 @@ export async function getStaticPaths() {
         props: {
           post,
           lang: defaultLocale,
-          supportedLangs: [],
         },
       }
     })
@@ -48,9 +47,8 @@ const { Content, headings, remarkPluginFrontmatter } = await render(post)
 <Layout
   postTitle={post.data.title}
   postDescription={description}
-  postSlug={post.id}
   enableSearch={true}
-  >
+>
   <article class="heti">
     <div class="relative">
       <!-- Go Back Button On Desktop -->

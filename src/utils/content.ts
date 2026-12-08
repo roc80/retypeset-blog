@@ -55,12 +55,15 @@ async function _checkPostSlugDuplication(posts: CollectionEntry<'posts'>[]): Pro
   posts.forEach((post) => {
     const lang = post.data.lang
     const slug = post.data.abbrlink || post.id
+    // 路由把 lang: '' 与默认语言视为同一受众（见 [...posts_slug].astro 的过滤条件），
+    // 查重也必须按同一分组，否则 '' 与 defaultLocale 的同 slug 文章不会被发现
+    const effectiveLang = lang || defaultLocale
 
-    if (!slugMap.has(lang)) {
-      slugMap.set(lang, new Set())
+    if (!slugMap.has(effectiveLang)) {
+      slugMap.set(effectiveLang, new Set())
     }
 
-    const slugSet = slugMap.get(lang)!
+    const slugSet = slugMap.get(effectiveLang)!
     if (!slugSet.has(slug)) {
       slugSet.add(slug)
       return
@@ -174,6 +177,8 @@ export const getPostsByYear = memoize(_getPostsByYear)
  */
 async function _getPostsGroupByTags(lang?: string) {
   const posts = await getPosts(lang)
+  // getWeeks 定义在下方「Weeks collection」分区；仅运行时调用，初始化顺序安全
+  // eslint-disable-next-line ts/no-use-before-define
   const weeks = await getWeeks(lang)
   const tagMap = new Map<string, (Post | Week)[]>()
 
@@ -231,30 +236,6 @@ async function _getPostsByTag(tag: string, lang?: string) {
 }
 
 export const getPostsByTag = memoize(_getPostsByTag)
-
-/**
- * Check which languages support a specific tag (for both posts and weeks)
- *
- * @param tag The tag name to check language support for
- * @returns Array of language codes that support the specified tag
- */
-async function _getTagSupportedLangs(tag: string) {
-  const posts = await getCollection('posts', ({ data }) => !data.draft)
-  const weeks = await getCollection('weeks', ({ data }) => !data.draft)
-  const { allLocales } = await import('@/config')
-
-  return allLocales.filter(locale =>
-    posts.some(post =>
-      post.data.tags?.includes(tag)
-      && (post.data.lang === locale || post.data.lang === ''),
-    ) || weeks.some(week =>
-      week.data.tags?.includes(tag)
-      && (week.data.lang === locale || week.data.lang === ''),
-    )
-  )
-}
-
-export const getTagSupportedLangs = memoize(_getTagSupportedLangs)
 
 // Weeks collection helper functions
 
@@ -389,7 +370,6 @@ interface SeasonInfo {
 function isDateInRange(date: Date, startMonth: number, startDay: number, endMonth: number, endDay: number): boolean {
   const month = date.getMonth() + 1
   const day = date.getDate()
-  const year = date.getFullYear()
 
   if (startMonth === endMonth) {
     return month === startMonth && day >= startDay && day <= endDay
@@ -413,8 +393,6 @@ function isDateInRange(date: Date, startMonth: number, startDay: number, endMont
  * @returns Season information
  */
 function getSeasonForDate(date: Date): SeasonInfo {
-  const year = date.getFullYear()
-
   // Spring: Lichun (Start of Spring) to Lixia (Start of Summer)
   // Approximately Feb 4 to May 5 (varies by year)
   if (isDateInRange(date, 2, 4, 5, 5)) {
@@ -424,7 +402,7 @@ function getSeasonForDate(date: Date): SeasonInfo {
       startMonth: 2,
       startDay: 4,
       endMonth: 5,
-      endDay: 5
+      endDay: 5,
     }
   }
 
@@ -437,7 +415,7 @@ function getSeasonForDate(date: Date): SeasonInfo {
       startMonth: 5,
       startDay: 5,
       endMonth: 8,
-      endDay: 7
+      endDay: 7,
     }
   }
 
@@ -450,7 +428,7 @@ function getSeasonForDate(date: Date): SeasonInfo {
       startMonth: 8,
       startDay: 7,
       endMonth: 11,
-      endDay: 7
+      endDay: 7,
     }
   }
 
@@ -463,7 +441,7 @@ function getSeasonForDate(date: Date): SeasonInfo {
       startMonth: 11,
       startDay: 7,
       endMonth: 2,
-      endDay: 4
+      endDay: 4,
     }
   }
 
@@ -474,10 +452,9 @@ function getSeasonForDate(date: Date): SeasonInfo {
     startMonth: 11,
     startDay: 7,
     endMonth: 2,
-    endDay: 4
+    endDay: 4,
   }
 }
-
 
 /**
  * Group weeks by year and season

@@ -1,20 +1,20 @@
 ---
-import PostList from "@/components/PostList.astro";
-import QuoteCard from "@/components/QuoteCard.astro";
-import { defaultLocale } from "@/config";
-import Layout from "@/layouts/Layout.astro";
-import { getPinnedPosts, getPostsByYear } from "@/utils/content";
+import PostList from '@/components/PostList.astro'
+import QuoteCard from '@/components/QuoteCard.astro'
+import { defaultLocale } from '@/config'
+import Layout from '@/layouts/Layout.astro'
+import { getPinnedPosts, getPostsByYear } from '@/utils/content'
 
 export async function getStaticPaths() {
   return [{
     params: { index: undefined },
     props: { lang: defaultLocale },
-  }];
+  }]
 }
 
-const { lang } = Astro.props;
+const { lang } = Astro.props
 
-const pinnedPosts = await getPinnedPosts(lang);
+const pinnedPosts = await getPinnedPosts(lang)
 const postsByYear = await getPostsByYear(lang);
 ---
 

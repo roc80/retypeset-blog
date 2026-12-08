@@ -1,6 +1,7 @@
 ---
-import { themeConfig } from '@/config'
+import { base, themeConfig } from '@/config'
 import { getLocalizedPath } from '@/i18n/path'
+
 
 const { author } = themeConfig.site
 const { links: socialLinks, startYear } = themeConfig.footer
@@ -15,6 +16,11 @@ const links = socialLinks.map(({ name, url, ...rest }) => {
 
   if (url.startsWith('http://') || url.startsWith('https://')) {
     return { name, url, ...rest }
+  }
+
+  // feed 等静态文件端点不能补尾斜杠（/rss.xml/ 会 404），只有页面路径才走 getLocalizedPath
+  if (/\.\w+$/.test(url)) {
+    return { name, url: base ? `${base}${url}` : url, ...rest }
   }
 
   return { name, url: getLocalizedPath(url), ...rest }

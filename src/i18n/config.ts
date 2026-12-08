@@ -9,7 +9,7 @@ export const langMap: Record<string, string[]> = {
   // 'pl': ['pl-PL'],
   // 'pt': ['pt-BR'],
   // 'ru': ['ru-RU'],
-  'zh': ['zh-CN'],
+  zh: ['zh-CN'],
   // 'zh-tw': ['zh-TW'],
 }
 
@@ -25,7 +25,7 @@ export const giscusLocaleMap: Record<string, string> = {
   // 'pl': 'pl',
   // 'pt': 'pt',
   // 'ru': 'ru',
-  'zh': 'zh-CN',
+  zh: 'zh-CN',
   // 'zh-tw': 'zh-TW',
 }
 
@@ -41,7 +41,7 @@ export const twikooLocaleMap: Record<string, string> = {
   // 'pl': 'en', // fallback to English
   // 'pt': 'en', // fallback to English
   // 'ru': 'en', // fallback to English
-  'zh': 'zh-cn',
+  zh: 'zh-cn',
   // 'zh-tw': 'zh-tw',
 }
 
@@ -57,7 +57,7 @@ export const walineLocaleMap: Record<string, string> = {
   // 'pl': 'en-US', // fallback to English
   // 'pt': 'pt-BR',
   // 'ru': 'ru-RU',
-  'zh': 'zh-CN',
+  zh: 'zh-CN',
   // 'zh-tw': 'zh-TW',
 }
 
