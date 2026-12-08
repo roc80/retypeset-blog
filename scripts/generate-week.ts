@@ -1,18 +1,27 @@
 /**
  * Generate a weekly journal (周记) from this week's Telegram messages.
  *
- * 流程: 读 Cloudflare Worker /inbox → 按"当前 ISO 周"过滤 → 直连 Telegram 下载图片 → 经 Claude Code CLI
- *      调智谱 GLM（Anthropic 协议端点 /api/anthropic，走 Coding Plan 套餐额度）生成正文
+ * 流程: 读 Cloudflare Worker /inbox → 按"当前 ISO 周"过滤 → 直连 Telegram 下载图片
+ *      → 每张图上传 R2（原图 + sharp 压缩出的 webp 双对象，正文只引用 webp，见 scripts/lib/r2.ts）
+ *      → 经 Claude Code CLI 调智谱 GLM（Anthropic 协议端点 /api/anthropic，走 Coding Plan 套餐额度）生成正文
  *      → 写 src/content/posts/weeks/{年}/{年}-Week{N}.md
  *
  * 幂等: inbox 不再清空（靠 Worker KV 写入时设的 14 天 TTL 自动过期）。本周内任意时刻生成，
  *      都会按 ISO 周过滤出本周全部消息；跨周消息自动排除，不会混入。按 ISO 周同名文件覆盖。
+ *
+ * 失败语义: 图片上传 R2 失败 → 整次 run 硬失败（不回退写本地、不产出 md）。正文在所有
+ *      上传完成后才写出，抛错时上周 md 完好无损；KV 消息 14 天 TTL 内重跑即可恢复。
+ *      软跳过会让照片在 TTL 后永久丢失，宁可硬失败重跑。
  *
  * 运行: pnpm tsx scripts/generate-week.ts   (由 .github/workflows/auto-week.yml 周日定时调用)
  *
  * 环境变量:
  *   WORKER_URL / WORKER_SECRET  — 读取并清空 Worker /inbox
  *   TG_BOT_TOKEN                — 直连 Telegram getFile 下载图片（GH Actions runner 在境外，可直连）
+ *   R2_ACCOUNT_ID / R2_ACCESS_KEY_ID / R2_SECRET_ACCESS_KEY / R2_BUCKET
+ *                              — Cloudflare R2 上传凭据（详见 scripts/lib/r2.ts 与 AUTO_WEEKLY.md）；
+ *                                纯文字周不会触发上传、不校验这些变量
+ *   R2_DRY_RUN (可选)           — true 时跳过 R2 PUT 只打日志（本地无凭据验证用）
  *   ANTHROPIC_BASE_URL          — https://open.bigmodel.cn/api/anthropic（智谱 Anthropic 协议端点）
  *   ANTHROPIC_AUTH_TOKEN        — 智谱 Coding Plan 套餐 Key，由 claude CLI 读取（走套餐额度，不按量计费）
  *   GLM_MODEL (可选)            — 传给 claude CLI 的 --model；默认 glm-5.1
@@ -31,11 +40,11 @@ import process from 'node:process'
 import dayjs from 'dayjs'
 import isoWeek from 'dayjs/plugin/isoWeek'
 import { themeConfig } from '../src/config'
+import { uploadWeekImagePair } from './lib/r2'
 
 dayjs.extend(isoWeek)
 
 const WEEKS_DIR = 'src/content/posts/weeks'
-const IMAGES_DIR = 'public/images/weeks'
 
 function requireEnv(key: string): string {
   const value = process.env[key]
@@ -347,16 +356,13 @@ async function main(): Promise<void> {
   }
   console.log(`📩 读取到 ${all.length} 条消息，目标周 (${targetLabel}) 占 ${messages.length} 条`)
 
-  // 2. 算目标文件（周记名 = 真实周次）；图片年份与之保持一致
+  // 2. 算目标文件（周记名 = 真实周次）；R2 上的图片年份目录与之保持一致
   const year = String(targetRef.isoWeekYear())
   const { fullPath, title, abbrlink } = resolveTarget(targetRef)
-  const imgDir = join(IMAGES_DIR, year)
-  if (!existsSync(imgDir))
-    mkdirSync(imgDir, { recursive: true })
 
-  // 3. 下载图片 + 拼接 transcript
+  // 3. 下载图片并直传 R2 + 拼接 transcript
   let imgIndex = 0
-  const imageMap = new Map<number, { path: string, stamp: string }>() // 图片序号 -> {公开路径, 发送时刻时间戳}
+  const imageMap = new Map<number, { path: string, stamp: string }>() // 图片序号 -> {webp URL, 发送时刻时间戳}
   const lines: string[] = []
 
   for (const msg of messages) {
@@ -366,23 +372,24 @@ async function main(): Promise<void> {
     if (msg.photo && msg.photo.length > 0) {
       const largest = msg.photo[msg.photo.length - 1] // photo 数组按尺寸升序，取最大
       const n = imgIndex + 1
+      // 下载原图失败 → 软跳过（保留文字）；上传 R2 失败 → 硬失败（见文件头"失败语义"）
+      let bytes: Uint8Array
       try {
-        const bytes = await downloadTgPhoto(largest.file_id)
-        // 发送时刻时间戳：文件名用它(+ message_id 防同秒碰撞)，图片 alt 也用它命名（替代「图片N」）
-        const stamp = dayjs.unix(msg.date).format('YYYYMMDD-HHmmss')
-        const fileName = `${stamp}-${msg.message_id}.jpg`
-        writeFileSync(join(imgDir, fileName), bytes)
-        imgIndex = n
-        const publicPath = `/images/weeks/${year}/${fileName}`
-        imageMap.set(n, { path: publicPath, stamp })
-        lines.push(`「${when}」 [图片${n}]${text ? ` ${text}` : ''}`)
-        console.log(`🖼️  下载图片${n} -> ${publicPath}`)
+        bytes = await downloadTgPhoto(largest.file_id)
       }
       catch (error) {
-        console.error(`⚠️  图片下载失败，跳过: ${(error as Error).message}`)
+        console.error(`⚠️  图片${n}下载失败，跳过: ${(error as Error).message}`)
         if (text)
           lines.push(`「${when}」 ${text}`) // 图片挂了也保留文字
+        continue
       }
+      // 发送时刻时间戳：对象名用它(+ message_id 防同秒碰撞)，图片 alt 也用它命名（替代「图片N」）
+      const stamp = dayjs.unix(msg.date).format('YYYYMMDD-HHmmss')
+      const { webpUrl } = await uploadWeekImagePair(year, `${stamp}-${msg.message_id}`, bytes)
+      imgIndex = n
+      imageMap.set(n, { path: webpUrl, stamp })
+      lines.push(`「${when}」 [图片${n}]${text ? ` ${text}` : ''}`)
+      console.log(`🖼️  图片${n} 已上传 R2 -> ${webpUrl}`)
     }
     else if (text) {
       lines.push(`「${when}」 ${text}`)

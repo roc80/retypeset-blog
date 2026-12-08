@@ -5,7 +5,7 @@
 ## 架构
 
 - **Cloudflare Worker**（`worker/telegram-inbox/`，境外免费）：收 Telegram webhook → 存 KV；识别 `/genweek` 命令 → 经 fine-grained PAT 触发 workflow_dispatch（手动生成全程不开 GitHub 网页）。
-- **GitHub Actions**（`.github/workflows/auto-week.yml`，境外 runner）：周日定时 → 读 inbox → 下图 → 经 Claude Code CLI 调智谱 GLM（Anthropic 端点，走 Coding Plan 套餐额度）→ 写周记 → push `master` + build + rsync 上线。
+- **GitHub Actions**（`.github/workflows/auto-week.yml`，境外 runner）：周日定时 → 读 inbox → 下图 → sharp 压缩 webp → 原图+webp 双上传 R2（img.rocli.cn，正文仅引用 webp）→ 经 Claude Code CLI 调智谱 GLM（Anthropic 端点，走 Coding Plan 套餐额度）→ 写周记 → push `master` + build + rsync 上线。
 - 中国服务器（宝塔 nginx）只做静态托管，**不参与自动化**（规避 Telegram 被墙）。
 
 ## 一次性配置
@@ -38,7 +38,13 @@
 | `TG_BOT_TOKEN` | Bot token |
 | `GLM_CODING_KEY` | 智谱 Coding Plan 套餐 Key（workflow 里映射为 `ANTHROPIC_AUTH_TOKEN`） |
 | `GLM_MODEL` | （可选）如 `glm-5.1` / `glm-5.3`，留空用默认 |
+| `R2_ACCOUNT_ID` | Cloudflare 账户 ID（R2 概览页右侧「账户 ID」） |
+| `R2_ACCESS_KEY_ID` | R2 API Token 的 Access Key ID（R2 → Manage API Tokens → Create API Token，权限 Object Read & Write，scope 限 img.rocli.cn 绑定的 bucket） |
+| `R2_SECRET_ACCESS_KEY` | 同一 Token 的 Secret Access Key |
+| `R2_BUCKET` | 目标 bucket 名（img.rocli.cn 绑定的那个） |
 
+> R2 上传用 `aws4fetch`（SigV4 直调 S3 API），凭据缺一不可——没配好前，带图片的周会**硬失败**（不回退写本地、不发布，KV 14 天 TTL 内补配后重跑即可）。
+>
 > `SSH_HOST` / `SSH_USERNAME` / `SSH_PRIVATE_KEY` 已存在（部署用），无需新增。
 
 ### 5. Telegram 命令触发（/genweek，可选）
@@ -53,8 +59,8 @@
 
 1. 给 Bot 发几条文字 + 图片。
 2. 仓库 → Actions → **Auto Weekly Journal** → **Run workflow**（手动触发）。
-3. 看 run 日志：读到 N 条消息、下图、GLM 调用、写文件、push、build、rsync。
-4. 打开 `https://rocli.cn/weeks/<abbrlink>/` 确认上线；`/weeks/` 列表应出现新条目。
+3. 看 run 日志：读到 N 条消息、下图、压缩上传 R2（`🖼️  R2: weeks/2026/...`）、GLM 调用、写文件、push、build、rsync。
+4. 打开 `https://rocli.cn/weeks/<abbrlink>/` 确认上线；`/weeks/` 列表应出现新条目。配图应从 `img.rocli.cn` 加载，`curl -I https://img.rocli.cn/weeks/<年>/<文件>.webp` 应返回 200。
 5. （配好 /genweek 后）Telegram 发 `/genweek` → 秒回 🚀 → Actions 出现 workflow_dispatch run → 日志有 `🎯 目标周: …` → 生成上线。
 
 之后每周一凌晨 5:00（北京时间）自动运行（GitHub cron 以 UTC 排期，实际启动可能比计划晚几分钟到几小时，属正常；仓库 60 天无活动会被暂停定时，活跃仓库不受影响）。
@@ -62,6 +68,8 @@
 ## 已知限制
 
 - 本周一条消息都没有时不生成（避免空周记）。
+- R2 上传失败时整次生成硬失败（不回退写本地、不发布半成品）：正文在所有图片上传完成后才写出，上周文件完好；KV 消息 14 天 TTL 内补配凭据/网络恢复后重跑即可恢复。
+- 手动补图 / 历史本地图批量迁移：用 `pnpm upload-week-images <fileOrDir> [--year 2026] [--rewrite]`（需 R2 凭据；境内服务器直连 R2 可能被墙，建议走代理），或在仓库 Actions → **Upload Images to R2** 手动触发（境外 runner 执行，本地无需凭据），后者还支持改写 md 引用与移除已上传的本地文件。
 - 自动生成的周记暂无 OG 图（仓库不生成 `/og/*.png`，分享时缩略图会 404；后续可接入 `astro-og-canvas`）。
 - 周编号按真实周次（ISO week），如 2026-06-28 → 2026-Week26。
 - 仅处理文字 + 图片；视频/语音/文件暂跳过。

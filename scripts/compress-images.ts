@@ -12,9 +12,7 @@ import fs from 'node:fs/promises'
 import path from 'node:path'
 import process from 'node:process'
 import glob from 'fast-glob'
-import sharp from 'sharp'
-
-const MAX_WIDTH = 1600
+import { compressToWebp, webpQualityFor } from './lib/imaging'
 
 const inDir = process.argv[2]
 const outDir = process.argv[3] ?? 'img-webp'
@@ -24,12 +22,9 @@ if (!inDir) {
   process.exit(1)
 }
 
+// 压缩参数（1600px / q82/q88）抽到 lib/imaging 单源化，与 R2 直传链路共用防漂移
 async function compressOne(src: string, dst: string): Promise<void> {
-  const quality = src.toLowerCase().endsWith('.png') ? 88 : 82
-  await sharp(src)
-    .resize({ width: MAX_WIDTH, withoutEnlargement: true })
-    .webp({ quality })
-    .toFile(dst)
+  await fs.writeFile(dst, await compressToWebp(src, { quality: webpQualityFor(src) }))
 }
 
 async function main(): Promise<void> {
