@@ -164,6 +164,9 @@ async function handleCommand(msg, cmd, env) {
           'Authorization': `Bearer ${env.GH_PAT}`,
           'Accept': 'application/vnd.github+json',
           'Content-Type': 'application/json',
+          // GitHub API 强制要求 User-Agent，缺头直接 403 "Request forbidden by administrative rules"；
+          // Workers 的 fetch 不会自动补默认值，必须显式携带
+          'User-Agent': 'telegram-inbox-worker',
         },
         body: JSON.stringify(week ? { ref: 'master', inputs: { week } } : { ref: 'master' }),
         signal: AbortSignal.timeout(8000),
