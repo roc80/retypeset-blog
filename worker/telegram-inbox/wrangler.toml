@@ -17,4 +17,4 @@ id = "1818bbe4f0984f958697b2ae6bb5e836"
 # 3) 命令白名单（chat id 非敏感，放 vars 随 git 版本化；改动需重新 deploy 生效）:
 #      查法：给 bot 发条消息后 curl -H "Authorization: Bearer <WORKER_SECRET>" <WORKER_URL>/inbox 看 chat.id
 [vars]
-TG_OWNER_CHAT_ID = "123456789" # 换成你的 chat id
+TG_OWNER_CHAT_ID = "6273271811" # 主人私聊 chat id（/genweek 鉴权用，陌生人静默忽略）
