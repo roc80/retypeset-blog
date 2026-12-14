@@ -1,13 +1,13 @@
 /**
  * Generate a weekly journal (周记) from this week's Telegram messages.
  *
- * 流程: 读 Cloudflare Worker /inbox → 按"当前 ISO 周"过滤 → 直连 Telegram 下载图片
+ * 流程: 读 Cloudflare Worker /inbox → 按周窗口过滤 → 直连 Telegram 下载图片
  *      → 每张图上传 R2（原图 + sharp 压缩出的 webp 双对象，正文只引用 webp，见 scripts/lib/r2.ts）
  *      → 经 Claude Code CLI 调智谱 GLM（Anthropic 协议端点 /api/anthropic，走 Coding Plan 套餐额度）生成正文
  *      → 写 src/content/posts/weeks/{年}/{年}-Week{N}.md
  *
- * 幂等: inbox 不再清空（靠 Worker KV 写入时设的 14 天 TTL 自动过期）。本周内任意时刻生成，
- *      都会按 ISO 周过滤出本周全部消息；跨周消息自动排除，不会混入。按 ISO 周同名文件覆盖。
+ * 幂等: inbox 不再清空（靠 Worker KV 写入时设的 14 天 TTL 自动过期）。窗口内任意时刻生成，
+ *      都会过滤出该窗口全部消息；跨窗口消息自动排除，不会混入。同名文件覆盖。
  *
  * 失败语义: 图片上传 R2 失败 → 整次 run 硬失败（不回退写本地、不产出 md）。正文在所有
  *      上传完成后才写出，抛错时上周 md 完好无损；KV 消息 14 天 TTL 内重跑即可恢复。
@@ -31,6 +31,8 @@
  *
  * 本周 inbox 为空时不写文件、不提交（避免空周记）。
  * 周记名按真实周次（ISO week）：如 2026-06-28 是第 26 周 → 2026-Week26。
+ * 周窗口＝目标周周一 05:00 ～ 次周一 05:00（Asia/Shanghai，前闭后开）：与名义 cron 时刻
+ *      （周日 21:00 UTC＝周一 05:00 北京）对齐；周一 00:00–05:00 发的消息归刚结束的那周。
  */
 
 import { spawnSync } from 'node:child_process'
@@ -91,12 +93,14 @@ async function fetchInbox(): Promise<TgMessage[]> {
 }
 
 /**
- * 判断给定 Unix 时间戳(秒)是否属于目标 ISO 周（可通过 refDayjs 传入要对比的那一周）。
- * 用 isoWeekYear + isoWeek 配套判定，跨年边界（12 月底 / 1 月初）也正确。
+ * 取目标周的采集窗口：该周周一 05:00 ～ 次周一 05:00（本地时区，workflow 已设 TZ=Asia/Shanghai），
+ * 前闭后开 [start, end)。比 ISO 自然周（周一 00:00 起）右移 5 小时，与名义 cron 时刻
+ * （周日 21:00 UTC＝周一 05:00 北京）对齐，让「周日午夜之后、周一 5 点前」发的消息仍归
+ * 刚结束的那周。锚点仍取 ISO 周一（startOf('isoWeek')），跨年边界（12 月底 / 1 月初）不受影响。
  */
-function isIsoWeekOf(unixTs: number, refDayjs: dayjs.Dayjs): boolean {
-  const t = dayjs.unix(unixTs)
-  return t.isoWeekYear() === refDayjs.isoWeekYear() && t.isoWeek() === refDayjs.isoWeek()
+function weekWindowOf(refDayjs: dayjs.Dayjs): { startSec: number, endSec: number } {
+  const start = refDayjs.startOf('isoWeek').hour(5)
+  return { startSec: start.unix(), endSec: start.add(7, 'day').unix() }
 }
 
 /** 通过 Telegram getFile 下载图片，返回字节 */
@@ -345,11 +349,13 @@ async function main(): Promise<void> {
   // 决定目标周：WEEK_SPEC 为空走默认（与周日 cron 一致）；否则按 -N / YYYY-Www
   const targetRef = resolveTargetRef(WEEK_SPEC)
   const targetLabel = `${targetRef.isoWeekYear()}-W${String(targetRef.isoWeek()).padStart(2, '0')}`
-  console.log(`🎯 目标周: ${targetLabel}${WEEK_SPEC ? ` (周参数=${WEEK_SPEC})` : '（默认）'}`)
+  const { startSec, endSec } = weekWindowOf(targetRef)
+  const windowLabel = `${dayjs.unix(startSec).format('MM-DD HH:mm')} ~ ${dayjs.unix(endSec).format('MM-DD HH:mm')}`
+  console.log(`🎯 目标周: ${targetLabel}${WEEK_SPEC ? ` (周参数=${WEEK_SPEC})` : '（默认）'}（窗口 ${windowLabel}）`)
 
-  // 1. 读取消息并按目标 ISO 周 过滤（inbox 不清空，跨周消息自动排除，保证幂等）
+  // 1. 读取消息并按周窗口过滤（inbox 不清空，跨窗口消息自动排除，保证幂等）
   const all = await fetchInbox()
-  const messages = all.filter(msg => isIsoWeekOf(msg.date, targetRef))
+  const messages = all.filter(msg => msg.date >= startSec && msg.date < endSec)
   if (messages.length === 0) {
     console.log(`ℹ️  目标周 (${targetLabel}) inbox 为空（历史消息 ${all.length} 条），跳过生成。`)
     return
